@@ -7,6 +7,8 @@ dig_read_fields:
   - layout
   - catalog
   - blocks
+optional_dig_read_fields:
+  - palette
 dials:
   - id: INFORMATION_DENSITY
     scale: 1-10

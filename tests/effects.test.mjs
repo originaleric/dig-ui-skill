@@ -155,6 +155,7 @@ test('full and targeted renders prepare Catalog outputs before replacing existin
  const staging=path.join(root,'render-preflight');
  for(const asset of [
   'sync_renders.py','bin','assets/effects','assets/fonts/bootstrap-icons.woff2','adapters/react','LICENSE',
+  'assets/color-picker.css','assets/palette-composition.js','assets/palettes',
   'references/catalogs','references/style-sources','references/effects','renders',
  ]){
   const dest=path.join(staging,asset);
@@ -179,7 +180,7 @@ test('full and targeted renders prepare Catalog outputs before replacing existin
  const targeted=()=>spawnSync('python3',['sync_renders.py','cozy-arcade'],{cwd:staging,encoding:'utf8'});
  const rejected=render();
  assert.notEqual(rejected.status,0);
- assert.match(rejected.stderr,/zapier\.md: unterminated CSS comment/);
+ assert.match(rejected.stdout+rejected.stderr,/zapier\.md: unterminated CSS comment/);
  assert.deepEqual(await Promise.all(outputs.map(file=>fs.readFile(file))),before);
  await fs.writeFile(brand,validBrand);
 

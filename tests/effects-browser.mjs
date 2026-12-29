@@ -19,13 +19,111 @@ const server=http.createServer(async(req,res)=>{try{let request=decodeURICompone
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const origin=`http://127.0.0.1:${server.address().port}`;
 let browser;const results=[],errors=[];
 async function check(name,fn){const start=performance.now();await fn();results.push({name,status:'passed',duration_ms:Math.round(performance.now()-start)});console.log('PASS '+name);}
+async function chooseDropdown(page,id,value){
+ const dropdown=page.locator('#dropdown-'+id);
+ if (await dropdown.getAttribute('open')===null) await dropdown.locator('summary').click();
+ await dropdown.locator('button[data-value='+JSON.stringify(value)+']').click();
+}
 try{
  browser=await chromium.launch({headless:true,executablePath:process.env.DIG_EFFECT_CHROME||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',args:['--enable-unsafe-webgpu'],ignoreDefaultArgs:['--disable-back-forward-cache']});
  const mainContext=await browser.newContext({viewport:{width:1280,height:960},acceptDownloads:true});const page=await mainContext.newPage();page.on('pageerror',e=>errors.push(e.message));
  await page.goto(origin);await page.locator('#parameters input').first().waitFor();
  await check('real provider starts and native controls remain usable',async()=>{await page.waitForFunction(()=>document.querySelector('#runtime-status').dataset.state!=='loading');const state=await page.locator('[data-dig-effect]').getAttribute('data-state');assert.equal(state,'running',await page.locator('[data-dig-effect]').getAttribute('data-reason'));await page.locator('#sample-form input').fill('Native form');await page.locator('#sample-form button').click();await page.getByText('项目已保存',{exact:true}).waitFor();});
- await check('cross-catalog light/dark and local custom theme reuse',async()=>{for(const id of ['dig','apple','palette01','monochrome','hologram-moire']){await page.locator('#catalog').selectOption(id);for(const mode of ['light','dark']){await page.locator('#'+mode).click();await page.waitForFunction(()=>document.querySelector('[data-dig-effect]').dataset.state==='running');assert.equal(await page.locator('[data-dig-effect]').count(),1);const contrasts=await page.evaluate(async()=>{const {default:Color}=await import('/assets/effects/color.mjs');const body=new Color(getComputedStyle(document.body).backgroundColor).to('srgb');const linear=v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4;const lum=rgb=>rgb.map(linear).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);return [...document.querySelectorAll('#catalog,#recipe,#sample-form input,#pause')].map(el=>{const s=getComputedStyle(el),fg=new Color(s.color).to('srgb'),bg=new Color(s.backgroundColor).to('srgb'),back=bg.coords.map((v,i)=>v*bg.alpha+body.coords[i]*(1-bg.alpha)),a=lum(fg.coords),b=lum(back);return(Math.max(a,b)+.05)/(Math.min(a,b)+.05);});});assert.ok(contrasts.every(c=>c>=4.5),id+' '+mode+' control contrast '+contrasts);}}await page.locator('#theme-import').setInputFiles({name:'custom.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({schema:'dig.palette.export.v1',tokens:{'--dig-bg':'#fafafa','--dig-text':'#101010','--dig-accent':'#226688','--dig-accent-2':'#775599'}}))});await page.waitForFunction(()=>document.querySelector('#catalog').value.startsWith('custom-'));await page.locator('#light').click();await page.screenshot({path:path.join(reportDir,'lab-light.png'),fullPage:true});await page.locator('#dark').click();await page.screenshot({path:path.join(reportDir,'lab-dark.png'),fullPage:true});});
- await check('native parameter editing, undo/redo, drafts and reset',async()=>{await page.locator('#recipe').selectOption('flowing-ribbon');const slider=page.locator('[data-parameter="speed"]');await slider.focus();await slider.press('End');await page.locator('#catalog').focus();await page.waitForFunction(()=>document.querySelector('[data-parameter="speed"]').value==='2');await page.locator('#undo').click();assert.equal(await slider.inputValue(),'0.2');await page.locator('#redo').click();assert.equal(await slider.inputValue(),'2');await page.reload();await page.locator('[data-parameter="speed"]').waitFor();await page.locator('#recipe').selectOption('flowing-ribbon');assert.equal(await slider.inputValue(),'2');await page.locator('#reset').click();assert.equal(await slider.inputValue(),'0.2');});
+ await check('cross-catalog light/dark and local custom theme reuse',async()=>{for(const id of ['dig','apple','palette01','monochrome','hologram-moire']){await chooseDropdown(page,'catalog',id);for(const mode of ['light','dark']){await page.locator('#'+mode).click();await page.waitForFunction(()=>document.querySelector('[data-dig-effect]').dataset.state==='running');assert.equal(await page.locator('[data-dig-effect]').count(),1);const contrasts=await page.evaluate(async()=>{const {default:Color}=await import('/assets/effects/color.mjs');const body=new Color(getComputedStyle(document.body).backgroundColor).to('srgb');const linear=v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4;const lum=rgb=>rgb.map(linear).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);return [...document.querySelectorAll('#catalog,#recipe,#sample-form input,#pause')].map(el=>{const s=getComputedStyle(el),fg=new Color(s.color).to('srgb'),bg=new Color(s.backgroundColor).to('srgb'),back=bg.coords.map((v,i)=>v*bg.alpha+body.coords[i]*(1-bg.alpha)),a=lum(fg.coords),b=lum(back);return(Math.max(a,b)+.05)/(Math.min(a,b)+.05);});});assert.ok(contrasts.every(c=>c>=4.5),id+' '+mode+' control contrast '+contrasts);}}await page.locator('#theme-import').setInputFiles({name:'custom.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({schema:'dig.palette.export.v1',tokens:{'--dig-bg':'#fafafa','--dig-text':'#101010','--dig-accent':'#226688','--dig-accent-2':'#775599'}}))});await page.waitForFunction(()=>document.querySelector('#catalog').value.startsWith('custom-'));await page.locator('#light').click();await page.screenshot({path:path.join(reportDir,'lab-light.png'),fullPage:true});await page.locator('#dark').click();await page.screenshot({path:path.join(reportDir,'lab-dark.png'),fullPage:true});});
+ await check('Lab dropdown keeps its inset and the theme indicator fills the selected button',async()=>{
+  await chooseDropdown(page,'catalog','dig');
+  await page.locator('#dropdown-trigger-catalog').click();
+  await page.waitForFunction(()=>document.querySelector('#dropdown-catalog .lab-dropdown-options').scrollTop>0);
+  const spacing=await page.locator('#dropdown-catalog .lab-dropdown-surface').evaluate(surface=>{
+   const selected=surface.querySelector('[aria-pressed="true"]');
+   return {gap:selected.getBoundingClientRect().top-surface.getBoundingClientRect().top,padding:parseFloat(getComputedStyle(surface).paddingTop)};
+  });
+  assert.ok(spacing.padding>0 && spacing.gap>=spacing.padding);
+  await page.locator('#dropdown-trigger-catalog').press('Escape');
+  for (const mode of ['dark','light']) {
+   await page.locator('#'+mode).click();
+   await page.waitForFunction(()=>{
+    const button=document.querySelector('.theme-button[aria-pressed="true"]').getBoundingClientRect();
+    const indicator=document.querySelector('.theme-indicator').getBoundingClientRect();
+    return ['left','top','width','height'].every(key=>Math.abs(button[key]-indicator[key])<0.5);
+   });
+  }
+ });
+ await check('Lab dropdown fits the viewport when opening, scrolling and resizing',async()=>{
+  const context=await browser.newContext({viewport:{width:390,height:320},reducedMotion:'reduce'});
+  try {
+   const narrow=await context.newPage();
+   await narrow.goto(origin);
+   const trigger=narrow.locator('#dropdown-trigger-catalog');
+   const surface=narrow.locator('#dropdown-catalog .lab-dropdown-surface');
+   await trigger.evaluate(el=>el.scrollIntoView({block:'end'}));
+   await trigger.click();
+   await surface.locator('button[aria-pressed="true"]').waitFor({state:'visible'});
+   await narrow.locator('#dropdown-catalog .lab-dropdown-surface[data-above]').waitFor();
+   const reads=()=>surface.evaluate(el=>{
+    const box=el.getBoundingClientRect();
+    const option=el.querySelector('button[aria-pressed="true"]').getBoundingClientRect();
+    return {panelFits:box.top>=0 && box.bottom<=innerHeight,selectedFits:option.top>=box.top && option.bottom<=box.bottom};
+   });
+   assert.deepEqual(await reads(),{panelFits:true,selectedFits:true});
+   await trigger.evaluate(el=>el.scrollIntoView({block:'start'}));
+   await narrow.locator('#dropdown-catalog .lab-dropdown-surface:not([data-above])').waitFor();
+   assert.deepEqual(await reads(),{panelFits:true,selectedFits:true});
+   await narrow.setViewportSize({width:390,height:280});
+   await narrow.waitForFunction(()=>document.querySelector('#dropdown-catalog .lab-dropdown-surface').getBoundingClientRect().bottom<=innerHeight);
+   assert.deepEqual(await reads(),{panelFits:true,selectedFits:true});
+   await trigger.press('Escape');
+   assert.equal(await surface.isVisible(),false);
+  } finally{await context.close();}
+ });
+ await check('visible dropdowns retain the selected row during resize and pinch zoom',async()=>{
+  const context=await browser.newContext({viewport:{width:390,height:460},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+  try {
+   const mobile=await context.newPage();
+   const cdp=await context.newCDPSession(mobile);
+   const controls=[
+    {url:'/',id:'#dropdown-width',surface:'.lab-dropdown-surface',key:'data-value',values:['wide','narrow']},
+    {url:'/assets/demos/liquid-glass/index.html',id:'#backdrop',surface:'.backdrop-option-panel',key:'data-backdrop-choice',values:['photo','split']},
+   ];
+   for (const {url,id,surface,key,values} of controls) {
+    await mobile.goto(origin+url);
+    const dropdown=mobile.locator(id);
+    const trigger=dropdown.locator('summary');
+    const menu=dropdown.locator(surface);
+    const contained=()=>menu.evaluate(el=>{
+     const frame=el.getBoundingClientRect();
+     const list=el.firstElementChild.getBoundingClientRect();
+     const selected=el.querySelector('button[aria-pressed="true"]').getBoundingClientRect();
+     const view=window.visualViewport;
+     const within=(start,end,low,high)=>start>=low-.75 && end<=high+.75;
+     return within(frame.left,frame.right,view.offsetLeft,view.offsetLeft+view.width)
+      && within(frame.top,frame.bottom,view.offsetTop,view.offsetTop+view.height)
+      && within(selected.top,selected.bottom,list.top,list.bottom);
+    });
+    for (const value of values) {
+     await trigger.click();
+     await dropdown.locator('['+key+'='+JSON.stringify(value)+']').click();
+     await trigger.evaluate(el=>el.scrollIntoView({block:'start'}));
+     await trigger.click();
+     await menu.waitFor();
+     for (const scale of [2,3,4]) {
+      await cdp.send('Emulation.setPageScaleFactor',{pageScaleFactor:scale});
+      await mobile.waitForFunction(expected=>window.visualViewport.scale===expected,scale);
+      await mobile.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      assert.equal(await contained(),true,id+' '+value+' at '+scale+'x');
+     }
+     await cdp.send('Emulation.setPageScaleFactor',{pageScaleFactor:1});
+     await mobile.setViewportSize({width:390,height:220});
+     await mobile.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+     assert.equal(await contained(),true,id+' '+value+' after resize');
+     await trigger.press('Escape');
+     assert.equal(await menu.isVisible(),false);
+     await mobile.setViewportSize({width:390,height:460});
+    }
+   }
+  } finally{await context.close();}
+ });
+ await check('native parameter editing, undo/redo, drafts and reset',async()=>{await chooseDropdown(page,'recipe','flowing-ribbon');const slider=page.locator('[data-parameter="speed"]');await slider.focus();await slider.press('End');await page.locator('#dropdown-trigger-catalog').focus();await page.waitForFunction(()=>document.querySelector('[data-parameter="speed"]').value==='2');await page.locator('#undo').click();assert.equal(await slider.inputValue(),'0.2');await page.locator('#redo').click();assert.equal(await slider.inputValue(),'2');await page.reload();await page.locator('[data-parameter="speed"]').waitFor();await chooseDropdown(page,'recipe','flowing-ribbon');assert.equal(await slider.inputValue(),'2');await page.locator('#reset').click();assert.equal(await slider.inputValue(),'0.2');});
  await check('browser download, CLI import and exported preview reopen',async()=>{const slider=page.locator('[data-parameter="speed"]');await slider.focus();await slider.press('ArrowRight');const expected=await slider.inputValue();const downloadPromise=page.waitForEvent('download');await page.locator('#export').click();const download=await downloadPromise,file=path.join(dir,'export.zip');await download.saveAs(file);const archive=readEffectArchive(await fs.readFile(file));assert.equal(archive.recipe.composition[0].props.speed,Number(expected));await runEffectCLI(['import',file]);assert.deepEqual(await readEffect(archive.recipe.id),archive.recipe);await fs.writeFile(path.join(dir,'roundtrip.html'),archive.files['preview.html']);await page.goto(origin+'/roundtrip.html');await page.locator('[data-parameter="speed"]').waitFor();assert.equal(await page.locator('[data-parameter="speed"]').inputValue(),expected);await page.locator('#import').setInputFiles(file);await page.waitForFunction(()=>!document.querySelector('#message').classList.contains('error'));assert.equal(await page.locator('[data-parameter="speed"]').inputValue(),expected);});
  await check('style Markdown import skips example sections inside fences',async()=>{
   const isolated=await browser.newContext({reducedMotion:'reduce'});
@@ -73,7 +171,7 @@ try{
  });
  await check('consecutive exports keep identical revisions and advance edits across reload/reset',async()=>{
   async function save(name){const event=page.waitForEvent('download');await page.locator('#export').click();const download=await event,file=path.join(dir,name+'.zip');await download.saveAs(file);return{file,...readEffectArchive(await fs.readFile(file))};}
-  const first=await save('repeat-first');const slider=page.locator('[data-parameter="speed"]');await slider.focus();await slider.press('ArrowRight');await page.locator('#catalog').focus();const edited=await save('repeat-edited');assert.equal(edited.recipe.revision,first.recipe.revision+1);await runEffectCLI(['import',edited.file]);
+  const first=await save('repeat-first');const slider=page.locator('[data-parameter="speed"]');await slider.focus();await slider.press('ArrowRight');await page.locator('#dropdown-trigger-catalog').focus();const edited=await save('repeat-edited');assert.equal(edited.recipe.revision,first.recipe.revision+1);await runEffectCLI(['import',edited.file]);
   const same=await save('repeat-same');assert.deepEqual(same.recipe,edited.recipe);await runEffectCLI(['import',same.file]);await page.reload();await page.locator('[data-parameter="speed"]').waitFor();const reopened=await save('repeat-reload');assert.deepEqual(reopened.recipe,edited.recipe);await page.locator('#reset').click();const reset=await save('repeat-reset');assert.equal(reset.recipe.revision,edited.recipe.revision+1);await runEffectCLI(['import',reset.file]);
   for(const [name,bytes] of Object.entries(reset.files)){const file=path.join(dir,'exported',name);await fs.mkdir(path.dirname(file),{recursive:true});await fs.writeFile(file,bytes);}
   const mounted=await page.evaluate(async()=>{const {mount,recipe}=await import('/exported/mount.mjs');const host=document.createElement('div');host.style.cssText='position:relative;height:180px';document.body.prepend(host);const c=mount(host);await c.ready;const state=c.getState();c.destroy();host.remove();return{state,id:recipe.id};});assert.equal(mounted.state.state,'running');assert.equal(mounted.id,reset.recipe.id);
@@ -81,7 +179,7 @@ try{
  await check('same-origin concurrent exports serialize revisions across tabs',async()=>{
   const pages=await Promise.all([page.context().newPage(),page.context().newPage()]);
   try{
-   await Promise.all(pages.map(async(p,i)=>{await p.goto(origin);await p.locator('#recipe').selectOption('flowing-ribbon');const range=p.locator('[data-parameter="speed"]');await range.focus();await range.press('Home');for(let n=0;n<4+i;n++)await range.press('ArrowRight');await p.locator('#catalog').focus();}));
+   await Promise.all(pages.map(async(p,i)=>{await p.goto(origin);await chooseDropdown(p,'recipe','flowing-ribbon');const range=p.locator('[data-parameter="speed"]');await range.focus();await range.press('Home');for(let n=0;n<4+i;n++)await range.press('ArrowRight');await p.locator('#dropdown-trigger-catalog').focus();}));
    assert.equal(await pages[0].evaluate(()=>Boolean(navigator.locks)),true);const events=pages.map(p=>p.waitForEvent('download'));await Promise.all(pages.map(p=>p.locator('#export').click()));const downloads=await Promise.all(events),archives=[];
    for(let i=0;i<downloads.length;i++){const file=path.join(dir,'parallel-'+i+'.zip');await downloads[i].saveAs(file);archives.push({file,recipe:readEffectArchive(await fs.readFile(file)).recipe});}
    assert.notEqual(archives[0].recipe.revision,archives[1].recipe.revision);assert.equal(Math.abs(archives[0].recipe.revision-archives[1].recipe.revision),1);for(const item of archives.sort((a,b)=>a.recipe.revision-b.recipe.revision))await runEffectCLI(['import',item.file]);
@@ -95,7 +193,7 @@ try{
  });
  await check('pause/static/reduced motion and narrow viewport preserve DOM',async()=>{await page.locator('#pause').click();await page.waitForFunction(()=>document.querySelector('[data-dig-effect]').dataset.state==='static');await page.locator('#pause').click();await page.locator('#static').click();await page.waitForFunction(()=>document.querySelector('[data-dig-effect]').dataset.state==='static');await page.locator('#static').click();await page.emulateMedia({reducedMotion:'reduce'});await page.waitForFunction(()=>document.querySelector('[data-dig-effect]').dataset.reason==='reduced-motion');await page.setViewportSize({width:390,height:844});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));await page.locator('#sample-form input').fill('Mobile');await page.locator('#sample-form button').click();await page.screenshot({path:path.join(reportDir,'lab-mobile-reduced-motion.png'),fullPage:true});await page.emulateMedia({reducedMotion:'no-preference'});});
  await page.goto(origin);
- await check('all original recipes render and real cursor feedback is accepted',async()=>{for(const id of ['flowing-ribbon','dot-field','cursor-ripples','soft-grain','radial-halo']){await page.locator('#recipe').selectOption(id);await page.locator('#preview').scrollIntoViewIfNeeded();await page.waitForFunction(()=>document.querySelector('[data-dig-effect]').dataset.state==='running');const rect=await page.locator('#preview').boundingBox();await page.mouse.move(rect.x+30,rect.y+30);await page.mouse.move(rect.x+180,rect.y+120,{steps:12});assert.equal(await page.locator('[data-dig-effect]').getAttribute('data-state'),'running');}});
+ await check('all original recipes render and real cursor feedback is accepted',async()=>{for(const id of ['flowing-ribbon','dot-field','cursor-ripples','soft-grain','radial-halo']){await chooseDropdown(page,'recipe',id);await page.locator('#preview').scrollIntoViewIfNeeded();await page.waitForFunction(()=>document.querySelector('[data-dig-effect]').dataset.state==='running');const rect=await page.locator('#preview').boundingBox();await page.mouse.move(rect.x+30,rect.y+30);await page.mouse.move(rect.x+180,rect.y+120,{steps:12});assert.equal(await page.locator('[data-dig-effect]').getAttribute('data-state'),'running');}});
  await check('JS multi-instance dependency failure and destroy-during-init',async()=>{
   const outcome=await page.evaluate(async recipe=>{const {mountEffect}=await import('/assets/effects/runtime.mjs');const hosts=Array.from({length:3},()=>{const el=document.createElement('div');Object.assign(el.style,{position:'relative',height:'100px'});document.body.prepend(el);return el;});const tokens=()=>({'--dig-bg':'#fff','--dig-bg-soft':'#eee','--dig-accent':'#09f','--dig-accent-2':'#9ff'});let release,entered,complete;const enteredPromise=new Promise(r=>entered=r);const initPromise=new Promise(r=>complete=r);let destroys=0;const a=mountEffect(hosts[0],recipe,{tokens,loadProvider:async()=>({createShader:async()=>{entered();await initPromise;return{destroy(){destroys++;},resize(){},getFailureReason(){return null;}};}})});await enteredPromise;a.destroy();complete();await new Promise(r=>setTimeout(r,0));const b=mountEffect(hosts[1],recipe,{tokens,loadProvider:async()=>{throw new Error('offline');}});await b.ready;const state=b.getState();b.destroy();const c=mountEffect(hosts[2],recipe,{tokens,loadProvider:async()=>({createShader:async(canvas,preset,o)=>{o.onError('no-adapter');return {destroy(){destroys++;},getFailureReason(){return'no-adapter';}};}})});await c.ready;const unavailable=c.getState();c.destroy();await new Promise(requestAnimationFrame);const count=hosts.reduce((sum,h)=>sum+h.querySelectorAll('[data-dig-effect]').length,0);hosts.forEach(h=>h.remove());return{destroys,state,unavailable,count};},ribbon);
   assert.equal(outcome.count,0);assert.ok(outcome.destroys>=2);assert.equal(outcome.state.state,'static');assert.equal(outcome.unavailable.reason,'no-adapter');
@@ -115,7 +213,7 @@ try{
   const context=await browser.newContext({reducedMotion:'reduce'}),p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));
   try{
    const custom=structuredClone(ribbon);custom.id='browser-personal';const input=()=>({name:'personal.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(custom))});
-   await p.goto(origin);await p.locator('#import').setInputFiles(input());await p.waitForFunction(()=>document.querySelector('#recipe').value==='browser-personal');const slider=p.locator('[data-parameter="speed"]');await slider.focus();await slider.press('End');await p.locator('#catalog').focus();assert.equal(await slider.inputValue(),'2');
+   await p.goto(origin);await p.locator('#import').setInputFiles(input());await p.waitForFunction(()=>document.querySelector('#recipe').value==='browser-personal');const slider=p.locator('[data-parameter="speed"]');await slider.focus();await slider.press('End');await p.locator('#dropdown-trigger-catalog').focus();assert.equal(await slider.inputValue(),'2');
    await p.reload();await p.waitForFunction(()=>document.querySelector('#recipe').value==='browser-personal');assert.equal(await slider.inputValue(),'2');await p.locator('#import').setInputFiles(input());await p.waitForFunction(()=>document.querySelector('#message').textContent==='已恢复草稿');assert.equal(await slider.inputValue(),'2');
    const reordered=Object.fromEntries(Object.entries(custom).reverse());reordered.composition=custom.composition.map(n=>({...n,props:Object.fromEntries(Object.entries(n.props).reverse())}));await p.locator('#import').setInputFiles({name:'reordered.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(reordered))});await p.waitForFunction(()=>document.querySelector('#message').textContent==='已恢复草稿');assert.equal(await slider.inputValue(),'2');
    custom.revision++;custom.composition[0].props.speed=.6;await p.locator('#import').setInputFiles(input());await p.waitForFunction(()=>document.querySelector('[data-parameter="speed"]').value==='0.6');assert.ok((await p.locator('#message').textContent()).includes('不匹配'));assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('dig-ui-effect-draft:browser-personal')).recipe.composition[0].props.speed),2);
@@ -127,15 +225,15 @@ try{
   await fs.writeFile(path.join(dir,'other.html'),'<html><body>Other page</body></html>');const context=await browser.newContext({reducedMotion:'reduce'}),p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));
   await context.addInitScript(()=>window.addEventListener('pageshow',e=>window.lastPageShowPersisted=e.persisted));
   try{
-   await p.goto(origin);await p.locator('#recipe').selectOption('flowing-ribbon');await p.locator('#catalog').selectOption('apple');await p.locator('#language').click();await p.locator('#dark').click();await p.locator('#width').selectOption('narrow');await p.locator('#pause').click();await p.locator('#static').click();await p.locator('#sample-form input').fill('Keep this text');const slider=p.locator('[data-parameter="speed"]');await slider.focus();await slider.press('End');await p.locator('#catalog').focus();
-   for(let n=0;n<2;n++){await p.goto(origin+'/other.html');await p.goBack({waitUntil:'commit'});await p.waitForFunction(()=>window.lastPageShowPersisted===true);assert.equal(await p.locator('[data-dig-effect]').count(),1);assert.equal(await p.evaluate(()=>{const layer=document.querySelector('[data-dig-effect]');window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));return layer===document.querySelector('[data-dig-effect]');}),true);assert.equal(await slider.inputValue(),'2');assert.equal(await p.locator('#catalog').inputValue(),'apple');assert.equal(await p.locator('#width').inputValue(),'narrow');assert.equal(await p.locator('#sample-form input').inputValue(),'Keep this text');assert.equal(await p.locator('#static').getAttribute('aria-pressed'),'true');assert.equal(await p.locator('#pause').textContent(),'Play');assert.equal(await p.locator('html').getAttribute('lang'),'en');await slider.focus();await slider.press('Home');await p.locator('#catalog').focus();assert.equal(await slider.inputValue(),'0');await p.locator('#undo').click();assert.equal(await slider.inputValue(),'2');assert.ok(!(await p.locator('#message').textContent()).includes('destroyed'));}
+   await p.goto(origin);await chooseDropdown(p,'recipe','flowing-ribbon');await chooseDropdown(p,'catalog','apple');await p.locator('#language button[data-lang="en"]').click();await p.locator('#dark').click();await chooseDropdown(p,'width','narrow');await p.locator('#pause').click();await p.locator('#static').click();await p.locator('#sample-form input').fill('Keep this text');const slider=p.locator('[data-parameter="speed"]');await slider.focus();await slider.press('End');await p.locator('#dropdown-trigger-catalog').focus();
+   for(let n=0;n<2;n++){await p.goto(origin+'/other.html');await p.goBack({waitUntil:'commit'});await p.waitForFunction(()=>window.lastPageShowPersisted===true);assert.equal(await p.locator('[data-dig-effect]').count(),1);assert.equal(await p.evaluate(()=>{const layer=document.querySelector('[data-dig-effect]');window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));return layer===document.querySelector('[data-dig-effect]');}),true);assert.equal(await slider.inputValue(),'2');assert.equal(await p.locator('#catalog').inputValue(),'apple');assert.equal(await p.locator('#width').inputValue(),'narrow');assert.equal(await p.locator('#sample-form input').inputValue(),'Keep this text');assert.equal(await p.locator('#static').getAttribute('aria-pressed'),'true');assert.equal(await p.locator('#pause').textContent(),'Play');assert.equal(await p.locator('html').getAttribute('lang'),'en');await slider.focus();await slider.press('Home');await p.locator('#dropdown-trigger-catalog').focus();assert.equal(await slider.inputValue(),'0');await p.locator('#undo').click();assert.equal(await slider.inputValue(),'2');assert.ok(!(await p.locator('#message').textContent()).includes('destroyed'));}
    await p.locator('#pause').click();await p.locator('#static').click();await p.emulateMedia({reducedMotion:'no-preference'});await p.waitForFunction(()=>document.querySelector('[data-dig-effect]')?.dataset.state==='running');assert.equal(await p.locator('[data-dig-effect]').count(),1);
   }finally{await context.close();}
  });
  await check('late imports and page-hidden exports cannot replace newer UI state or commit downloads',async()=>{
   const context=await browser.newContext({reducedMotion:'reduce',acceptDownloads:true}),p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));let downloads=0;p.on('download',()=>downloads++);
   try{
-   await p.goto(origin);await p.locator('#recipe').selectOption('flowing-ribbon');
+   await p.goto(origin);await chooseDropdown(p,'recipe','flowing-ribbon');
    await p.evaluate(()=>{const original=File.prototype.arrayBuffer;window.releaseOldImport=null;const gate=new Promise(r=>window.releaseOldImport=r);File.prototype.arrayBuffer=async function(){if(this.name==='slow.json'){window.oldImportEntered=true;await gate;}return original.call(this);};});
    const slow=structuredClone(ribbon),fast=structuredClone(ribbon);slow.id='slow-import';fast.id='latest-import';await p.locator('#import').setInputFiles({name:'slow.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(slow))});await p.waitForFunction(()=>window.oldImportEntered);await p.locator('#import').setInputFiles({name:'fast.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fast))});await p.waitForFunction(()=>document.querySelector('#recipe').value==='latest-import');await p.evaluate(()=>window.releaseOldImport());await p.evaluate(()=>new Promise(requestAnimationFrame));assert.equal(await p.locator('#recipe').inputValue(),'latest-import');
    await p.evaluate(()=>{const original=crypto.subtle.digest.bind(crypto.subtle);const gate=new Promise(r=>window.releaseExport=r);let first=true;crypto.subtle.digest=async(...args)=>{if(first){first=false;window.exportEntered=true;await gate;}return original(...args);};});await p.locator('#export').click();await p.waitForFunction(()=>window.exportEntered);await p.evaluate(()=>{window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}));window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));window.releaseExport();});await p.waitForFunction(()=>!document.querySelector('#export').disabled);assert.equal(await p.evaluate(()=>localStorage.getItem('dig-ui-effect-export:latest-import')),null);assert.equal(downloads,0);assert.equal(await p.locator('[data-dig-effect]').count(),1);assert.notEqual(await p.locator('#message').textContent(),'特效已导出');
@@ -156,7 +254,7 @@ try{
   try{
    const imported=structuredClone(ribbon);imported.revision=2;imported.composition[0].props.speed=.6;
    await p.goto(origin);await p.locator('#import').setInputFiles({name:'same-id.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(imported))});await p.waitForFunction(()=>document.querySelector('[data-parameter="speed"]').value==='0.6');
-   const slider=p.locator('[data-parameter="speed"]');await slider.focus();await slider.press('End');await p.locator('#catalog').focus();assert.equal(await slider.inputValue(),'2');
+   const slider=p.locator('[data-parameter="speed"]');await slider.focus();await slider.press('End');await p.locator('#dropdown-trigger-catalog').focus();assert.equal(await slider.inputValue(),'2');
    // Compatibility with selections written before the package baseline marker existed.
    await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('dig-ui-effect-selection'));delete s.packagedBaseline;localStorage.setItem('dig-ui-effect-selection',JSON.stringify(s));});
    await p.reload();assert.equal(await slider.inputValue(),'2');assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('dig-ui-effect-draft:flowing-ribbon')).recipe.revision),2);
@@ -169,12 +267,26 @@ try{
  await check('language and import preserve native host/control state without a second shell lifecycle',async()=>{
   const context=await browser.newContext({reducedMotion:'reduce'}),p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));
   try{
-   await p.goto(origin);await p.locator('#recipe').selectOption('flowing-ribbon');await p.locator('#width').selectOption('narrow');await p.locator('#sample-form input').fill('Keep user input');await p.locator('#pause').click();await p.locator('#static').click();await p.locator('details').evaluate(el=>el.open=false);
+   await p.goto(origin);await chooseDropdown(p,'recipe','flowing-ribbon');await chooseDropdown(p,'width','narrow');await p.locator('#sample-form input').fill('Keep user input');await p.locator('#pause').click();await p.locator('#static').click();await p.locator('details:has(> #diff)').evaluate(el=>el.open=false);
    await p.evaluate(()=>{window.savedNativeInput=document.querySelector('#sample-form input');window.savedHost=document.querySelector('#preview');window.savedLayer=document.querySelector('[data-dig-effect]');window.savedParameter=document.querySelector('[data-parameter="speed"]');});
-   await p.locator('#language').click();assert.equal(await p.locator('html').getAttribute('lang'),'en');assert.equal(await p.locator('#width').inputValue(),'narrow');assert.equal(await p.locator('#sample-form input').inputValue(),'Keep user input');assert.equal(await p.locator('#pause').textContent(),'Play');assert.equal(await p.locator('#sample-form button').textContent(),'Save project');assert.equal(await p.locator('#diff').textContent(),'Same as original');assert.equal(await p.locator('#static').getAttribute('aria-pressed'),'true');assert.equal(await p.locator('details').evaluate(el=>el.open),false);assert.equal(await p.locator('[data-parameter="speed"]').getAttribute('aria-label'),'Speed');
+   await p.locator('#language button[data-lang="en"]').click();assert.equal(await p.locator('html').getAttribute('lang'),'en');assert.equal(await p.locator('#width').inputValue(),'narrow');assert.equal(await p.locator('#sample-form input').inputValue(),'Keep user input');assert.equal(await p.locator('#pause').textContent(),'Play');assert.equal(await p.locator('#sample-form button').textContent(),'Save project');assert.equal(await p.locator('#diff').textContent(),'Same as original');assert.equal(await p.locator('#static').getAttribute('aria-pressed'),'true');assert.equal(await p.locator('details:has(> #diff)').evaluate(el=>el.open),false);assert.equal(await p.locator('[data-parameter="speed"]').getAttribute('aria-label'),'Speed');
    assert.equal(await p.evaluate(()=>window.savedNativeInput===document.querySelector('#sample-form input')&&window.savedHost===document.querySelector('#preview')&&window.savedLayer===document.querySelector('[data-dig-effect]')&&window.savedParameter===document.querySelector('[data-parameter="speed"]')),true);
-   await p.locator('#language').click();assert.equal(await p.locator('[data-parameter="speed"]').getAttribute('aria-label'),'速度');assert.equal(await p.locator('#sample-form input').inputValue(),'Keep user input');
-   const imported=structuredClone(ribbon);imported.id='native-host-import';await p.locator('#import').setInputFiles({name:'host.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(imported))});await p.waitForFunction(()=>document.querySelector('#recipe').value==='native-host-import');assert.equal(await p.locator('#width').inputValue(),'narrow');assert.equal(await p.locator('#sample-form input').inputValue(),'Keep user input');assert.equal(await p.evaluate(()=>window.savedNativeInput===document.querySelector('#sample-form input')&&window.savedHost===document.querySelector('#preview')),true);assert.equal(await p.locator('[data-dig-effect]').count(),1);assert.equal(await p.locator('#static').getAttribute('aria-pressed'),'true');
+   await p.locator('#language button[data-lang="zh-CN"]').click();assert.equal(await p.locator('[data-parameter="speed"]').getAttribute('aria-label'),'速度');assert.equal(await p.locator('#sample-form input').inputValue(),'Keep user input');
+   const imported=structuredClone(ribbon);imported.id='native-host-import';
+   imported.parameters.push({id:'color-space',label:{en:'Color space','zh-CN':'色彩空间'},group:'Color',layer:'ribbon',prop:'colorSpace',control:'select',options:['oklch','oklab'],default:'oklch'});
+   await p.locator('#import').setInputFiles({name:'host.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(imported))});await p.waitForFunction(()=>document.querySelector('#recipe').value==='native-host-import');assert.equal(await p.locator('#width').inputValue(),'narrow');assert.equal(await p.locator('#sample-form input').inputValue(),'Keep user input');assert.equal(await p.evaluate(()=>window.savedNativeInput===document.querySelector('#sample-form input')&&window.savedHost===document.querySelector('#preview')),true);assert.equal(await p.locator('[data-dig-effect]').count(),1);assert.equal(await p.locator('#static').getAttribute('aria-pressed'),'true');
+   const colorSpace=p.locator('#dropdown-trigger-parameter-color-space');
+   await colorSpace.press('ArrowDown');
+   await p.locator('#dropdown-parameter-color-space [data-value="oklch"]').press('ArrowDown');
+   await p.locator('#dropdown-parameter-color-space [data-value="oklab"]').press('Enter');
+   assert.equal(await colorSpace.textContent(),'oklab');
+   assert.equal(await colorSpace.evaluate(el=>el===document.activeElement),true);
+   await p.locator('#undo').click();
+   assert.equal(await colorSpace.textContent(),'oklch');
+   await chooseDropdown(p,'mount','illustration');
+   assert.equal(await p.locator('#preview').getAttribute('data-slot'),'illustration');
+   await p.locator('#undo').click();
+   assert.equal(await p.locator('#mount').inputValue(),ribbon.mount.slot);
   }finally{await context.close();}
  });
  await check('new compositor enums mount through the Dig adapter and reopen from Lab ZIP export',async()=>{

@@ -1,6 +1,6 @@
 {
   "name": "dig-ui-skill",
-  "version": "1.1.2",
+  "version": "1.1.3",
   "description": "Dig UI design system skill for Codex, Cursor, and Claude Code",
   "license": "Apache-2.0",
   "type": "module",
@@ -33,10 +33,11 @@
     "!**/.dig-render-*/**"
   ],
   "scripts": {
-    "prepack": "node validate-dig-catalog-preview.mjs --style-sources",
+    "prepack": "python3 sync_renders.py --check-palettes && node validate-dig-catalog-preview.mjs --style-sources",
     "sync:all": "./sync-renders.sh --all",
-    "validate:catalogs": "node validate-dig-catalog-preview.mjs renders",
-    "validate:renders": "node validate-dig-render-ops.mjs",
+    "validate:catalogs": "python3 sync_renders.py --check-palettes && node validate-dig-catalog-preview.mjs renders",
+    "validate:renders": "node bin/dig-ui-skill.mjs validate renders",
+    "validate:palettes": "python3 sync_renders.py --check-palettes",
     "build:effects": "node bin/build-effects.mjs && node bin/effects-cli.mjs build",
     "validate:effects": "node --test tests/effects.test.mjs",
     "test:effects:browser": "node tests/effects-browser.mjs"

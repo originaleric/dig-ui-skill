@@ -20,6 +20,7 @@ compatible_catalogs: [all]
 
 ## Token Binding
 - Use `--dig-control-bg`, `--dig-surface-strong`, `--dig-accent`, `--dig-radius-pill`.
+- Use a spacing token for the inset between an in-page option panel and its scroll area. Keep the inset on all sides while the list scrolls or automatically reveals the selected option.
 
 ## States
 - default, hover, open, focus-visible, disabled, loading, error.
@@ -35,3 +36,4 @@ compatible_catalogs: [all]
 
 ## QA Notes
 - Confirm trigger and options share the same radius and surface tokens.
+- With a long option list, check the top and bottom insets after revealing the selected option and when scrolling to either end.

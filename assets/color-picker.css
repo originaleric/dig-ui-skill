@@ -1,0 +1,33 @@
+input[type="color"] {
+  -webkit-appearance: none;
+  appearance: none;
+  box-sizing: border-box;
+  flex: none;
+  width: var(--dig-color-picker-size, 44px);
+  height: var(--dig-color-picker-size, 44px);
+  padding: calc(var(--dig-color-picker-size, 44px) * 0.1);
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+input[type="color"]:focus-visible {
+  outline: 2px solid var(--dig-focus, var(--dig-accent, #b7cafe));
+  outline-offset: 2px;
+}
+
+input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+input[type="color"]::-webkit-color-swatch {
+  border: 1px solid var(--dig-color-picker-border, var(--dig-border, #3c424f));
+  border-radius: 50%;
+}
+
+input[type="color"]::-moz-color-swatch {
+  border: 1px solid var(--dig-color-picker-border, var(--dig-border, #3c424f));
+  border-radius: 50%;
+}

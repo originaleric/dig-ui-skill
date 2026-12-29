@@ -2,6 +2,8 @@
 
 Dig Read 是 agent 在选择 layout、catalog 和 blocks 前写下的设计判断。它把用户的一句话需求转换成可执行的界面语境。
 
+营销整页任务先按 [Marketing](workflows/marketing.md) 判断内容目标；落地页再按需读取 [专项模块](workflows/marketing/landing-page.md)。局部修改复用已有判断。保持本格式与四个 dials，必要时简述主要动作及证据情况。
+
 ## 格式
 
 ```text
@@ -15,6 +17,8 @@ BRAND_EXPRESSIVENESS: <1-10>
 INTERACTION_ENERGY: <1-10>
 OPERATIONAL_CRITICALITY: <1-10>
 ```
+
+整页改造时，若说明视觉重点能帮助后续设计，在现有 Dig Read 后补一句，说明用户第一眼应看到什么，以及它支持哪个任务。例如在运营台突出待恢复的失败任务，或在营销首屏展示产品实际产出。任务上下文已明确该重点时，直接复用。
 
 ## Dial 含义
 
@@ -47,7 +51,7 @@ OPERATIONAL_CRITICALITY: <1-10>
 - 先 layout，后 catalog。layout 决定信息结构，catalog 决定视觉语言。
 - 用户指定 catalog 时用户优先。未指定时，根据 layout 的 `default_catalog` 与 `recommended_catalogs` 推断。
 - 用户指定品牌、产品或成熟视觉语言时，使用 brand catalog；用户指定整体配色、mood、网站 palette 或颜色组合时，使用 palette catalog。
-- 用户同时指定品牌和 palette 时，选择一个作为 base catalog，另一个只作为 inspiration，避免混合两套基础系统。
+- 用户同时指定 Catalog 和 Palette 时，记录一个基础 Catalog 和一个可选 `palette`。使用具备浅深色 token 的 Palette 覆盖通用颜色角色，布局与组件仍由所选 Catalog 提供。
 - blocks 在 layout 之后选择，因为它们填充 slot 和重复模块需求。
 - dials 不创造新风格系统，只调节已选 layout/catalog/block 下的 spacing、密度、状态覆盖、动效和视觉强调。
 - execution 页面优先使用 `task_type: execution`；`runtime` 只作为 legacy page type 或未来 catalog/skin，除非用户明确指视觉皮肤。

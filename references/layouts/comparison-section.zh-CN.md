@@ -59,6 +59,14 @@ apple — 清晰产品对比；editorial — 叙事型差异；wise — 消费�
 - Tablet：隐藏最少差异列或 horizontal scroll。
 - Mobile：每个 plan 转为 stacked card，feature 列表在内。
 
+## Content Guidance
+
+营销内容判断读取 [Marketing](../workflows/marketing.md)，单目标获客任务再按需读取 [Landing Page](../workflows/marketing/landing-page.md)；仅应用当前任务范围。
+
+对比需明确维度、条件与事实依据；竞品未知能力保持未知，未读到文档不等于不支持。
+
+下方骨架仅演示结构；其中的名称、客户 logo、数字、价格、承诺和占位链接均非已核实的产品事实或真实接入。交付时替换为有依据内容与有效目标，或省略可选示例。
+
 ## Implementation Skeleton
 
 ```html

@@ -63,6 +63,14 @@ wise — 消费级 fintech 定价；apple — 高端产品发布；dig — B2B �
 - Tablet：2 列 + 第三卡换行居中。
 - Mobile：单列 stack，推荐卡仍可在首屏。
 
+## Content Guidance
+
+营销内容判断读取 [Marketing](../workflows/marketing.md)，单目标获客任务再按需读取 [Landing Page](../workflows/marketing/landing-page.md)；仅应用当前任务范围。
+
+公开定价可使用营销指导；已登录升级保持 commerce/billing 语义。价格、方案限制、折扣、试用/取消/退款条款使用真实资料，保留各方案行动。
+
+下方骨架仅演示结构；其中的名称、客户 logo、数字、价格、承诺和占位链接均非已核实的产品事实或真实接入。交付时替换为有依据内容与有效目标，或省略可选示例。
+
 ## Implementation Skeleton
 
 ```html

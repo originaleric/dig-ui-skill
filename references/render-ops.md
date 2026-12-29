@@ -14,6 +14,8 @@ Layout recipes and block contracts are Markdown protocol assets. They are review
 
 Catalog render output must be generated from Markdown frontmatter, body sections, shared manifests, and catalog tokens. If render output conflicts with Markdown, the Markdown and manifest win, and validation should report stale render output.
 
+The Palette composer and the Catalog index share the same set of base Catalogs. `python3 sync_renders.py --check-palettes` verifies that set, the preview's runtime dependencies, and the parity of localized Catalogs with the generated library. npm runs this check before packing. WorkBuddy checks both the source snapshot and the localized files it will archive. Check diagnostics use stderr so packaging commands can reserve stdout for structured output.
+
 The shared preview canvas defaults to a solid `--dig-bg`, without a decorative page-wide grid or accent gradient. Explicit catalog canvases (such as pearlescent moiré) may retain their own treatment. Chart grids and local sample textures are not part of the shared page background.
 
 ## Required Metadata

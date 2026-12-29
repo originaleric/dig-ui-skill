@@ -4,7 +4,7 @@
 
 `dig-ui-skill` provides one CLI for installing the same design-system skill into the personal skill directories of Codex, Cursor, and Claude Code.
 
-<a name="installation"></a>
+<a id="installation" name="installation"></a>
 
 ## Quick Start
 
@@ -80,7 +80,9 @@ npx dig-ui-skill export workbuddy --output ~/Downloads/dig-ui-workbuddy.zip
 npx dig-ui-skill export workbuddy --lang en
 ```
 
-The bundle includes the selected language plus the current user local rules, palettes, and styles when present. `--output` is optional and defaults to `~/.config/dig-ui-skill/dig-ui-workbuddy.zip`. Every export replaces the target ZIP. In WorkBuddy, select **Skills → Add Skill → Upload** and choose the exported file.
+The ZIP includes the skill in the selected language and any personal rules, palettes, styles and effects you have saved locally. Check the contents before uploading.
+
+`--output` is optional and defaults to `~/.config/dig-ui-skill/dig-ui-workbuddy.zip`. Every export replaces the target ZIP. In WorkBuddy, select **Skills → Add Skill → Upload** and choose the exported file.
 
 ## Updating
 

@@ -1,3 +1,5 @@
+@import url("./color-picker.css");
+
 :root {
   color-scheme: dark;
   --page-max: 1480px;
@@ -270,12 +272,13 @@ body {
 }
 
 .theme-switch-capsule {
+  --theme-segment-size: 32px;
+  --theme-segment-radius: 50%;
+  --theme-switch-inset: 2px;
   position: relative;
   display: inline-grid;
-  grid-template-columns: repeat(2, 1fr);
-  width: 68px;
-  min-height: 32px;
-  padding: 2px;
+  grid-template-columns: repeat(2, var(--theme-segment-size));
+  padding: var(--theme-switch-inset);
   border: 0;
   border-radius: 999px;
   background: transparent;
@@ -292,28 +295,28 @@ body {
 
 .theme-indicator {
   position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
+  top: var(--theme-switch-inset);
+  left: var(--theme-switch-inset);
+  width: var(--theme-segment-size);
+  height: var(--theme-segment-size);
+  border-radius: var(--theme-segment-radius);
   background: var(--preview-control-active);
   transition: transform 180ms ease;
 }
 
 .theme-switch-capsule[data-active-theme="dark"] .theme-indicator {
-  transform: translateX(32px);
+  transform: translateX(var(--theme-segment-size));
 }
 
 .theme-btn {
   position: relative;
   z-index: 1;
   display: grid;
-  width: 32px;
-  min-height: 32px;
+  width: var(--theme-segment-size);
+  height: var(--theme-segment-size);
   padding: 0;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--theme-segment-radius);
   place-items: center;
   background: transparent;
   color: var(--dig-text-muted);
@@ -1248,8 +1251,10 @@ body[data-render-canvas="neon-signal-frame"] .hero h1 {
 }
 
 .palette-lab-row {
+  --dig-color-picker-size: 28px;
+  --dig-color-picker-border: color-mix(in srgb, var(--dig-text), transparent 72%);
   display: grid;
-  grid-template-columns: minmax(104px, 128px) minmax(132px, 0.82fr) minmax(132px, 1fr) 28px;
+  grid-template-columns: minmax(104px, 128px) minmax(132px, 0.82fr) minmax(132px, 1fr) var(--dig-color-picker-size);
   align-items: center;
   gap: 10px;
   min-height: 58px;
@@ -1298,35 +1303,11 @@ body[data-render-canvas="neon-signal-frame"] .hero h1 {
 }
 
 .palette-lab-input:focus,
-.palette-lab-color:focus,
 .palette-candidate:focus-visible,
 .palette-copy-btn:focus-visible,
 .palette-export-btn:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--dig-accent), transparent 36%);
   outline-offset: 2px;
-}
-
-.palette-lab-color {
-  appearance: none;
-  -webkit-appearance: none;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 1px solid color-mix(in srgb, var(--dig-text), transparent 72%);
-  border-radius: 999px;
-  background: transparent;
-  cursor: pointer;
-  overflow: hidden;
-}
-
-.palette-lab-color::-webkit-color-swatch-wrapper {
-  padding: 0;
-}
-
-.palette-lab-color::-webkit-color-swatch,
-.palette-lab-color::-moz-color-swatch {
-  border: 0;
-  border-radius: 999px;
 }
 
 .palette-copy-btn {
@@ -2985,7 +2966,7 @@ html[data-style-theme="dark"] body[data-render-canvas="pearlescent-moire"] .canv
   }
 
   .palette-lab-row {
-    grid-template-columns: minmax(0, 1fr) 28px;
+    grid-template-columns: minmax(0, 1fr) var(--dig-color-picker-size);
   }
 
   .palette-lab-role {

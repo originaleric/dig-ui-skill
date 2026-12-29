@@ -21,7 +21,7 @@ Add optional Shaders effects after choosing the page structure and base catalog.
 | Catalog | Tokens, typography, surfaces, components, density, and tone. | `references/catalogs/` |
 | Blocks | Reusable primitive and product-module behavior. | `references/blocks/` |
 | Effects | Shaders composition, theme bindings, mounting, and fallback. | `references/effects/` |
-| Workflows | Repeatable review, redesign, execution, and image-reference processes. | `references/workflows/` |
+| Workflows | Marketing/landing-page, review, redesign, execution, and image-reference guidance. | `references/workflows/` |
 | Anti-Tells / Preflight | AI UI drift filtering and delivery gates. | `references/anti-tells.md`, `references/preflight.md` |
 
 Use this prompt as a starting point:
@@ -31,6 +31,57 @@ Use Dig UI. First frame the task with references/dig-read.md, then choose a layo
 one catalog, and any relevant blocks. Check references/anti-tells.md and
 references/preflight.md before delivery.
 ```
+
+<a id="preview" name="preview"></a>
+
+## Local previews
+
+HTML links on GitHub open the source. To try the interactive previews, start a local server from the repository root and open one of the URLs below.
+
+```bash
+python3 -m http.server 8000 --bind 127.0.0.1 --directory .
+```
+
+```text
+http://127.0.0.1:8000/renders/
+http://127.0.0.1:8000/renders/palettes/compose.html
+http://127.0.0.1:8000/renders/effects/
+http://127.0.0.1:8000/assets/demos/liquid-glass/
+```
+
+<a id="marketing-landing-page" name="marketing-landing-page"></a>
+
+## Marketing And Landing Pages
+
+Marketing is a shared Dig UI domain workflow for audience, value, actions, proof, and objections. Landing Page is its conditional module for visit-source promises, content depth, and conversion paths. Users can request a landing page, landing-page, 落地页, or 着陆页 directly without naming marketing.
+
+Read [Marketing](./references/workflows/marketing.md), then its [module](./references/workflows/marketing/landing-page.md) for landing-page work, using one context assessment and Dig Read. Ordinary homepages/features use the shared workflow only. A homepage called a landing page keeps its actual multiple-entry goal. Legacy `page_type: marketing` does not turn authentication, 404, signed-in billing, or consoles into acquisition work.
+
+All brand, palette, style, custompalette, and customstyle entries remain candidates. Use one base catalog and retain suitability, Use/Avoid, and block compatibility boundaries. The module defines no fixed visual system or new catalog; changing visuals preserves facts, prices, and promises.
+
+Example requests:
+
+```text
+Use Dig UI to build a landing page for this product with demo booking as the goal and the dig catalog.
+Read project facts first. Omit unavailable customer/metric proof and invent no free-trial terms.
+```
+
+```text
+Use Dig UI and the editorial catalog to redesign this landing page.
+Keep product facts and demo booking, choose depth for visitor knowledge, then implement the page.
+```
+
+```text
+Only revise this landing page's Hero headline. Reuse its audience, action, and customstyle; preserve the page structure.
+```
+
+```text
+Review this landing page's content structure, CTA, and proof. Report evidenced issues and directions only.
+```
+
+The same demo-booking goal can use apple, a palette, or local customstyle. User choices win; otherwise choose through layout recommendations and suitability. Omit unavailable optional proof, explain complex mechanisms when needed, and require no FAQ or tagline on simple download pages.
+
+Verify real paths and form states within implementation scope. Prototypes report missing integration. Public-site integration checks relevant metadata, real links, and return paths without automatically installing analytics or publishing. Use dig-seo-geo for search strategy when available while keeping Dig UI independently usable.
 
 <a name="visual-system"></a>
 
@@ -90,7 +141,22 @@ Brand catalog previews expose Brand Lab as well. It temporarily tunes the same r
 
 They are synced into an installed skill's `references/local/` directory, not written back to the built-in catalog set.
 
-<a name="shaders-effects"></a>
+## Combine A Catalog And A Palette
+
+Open the [Palette Composer](./renders/palettes/compose.html) and select a base Catalog. Choose **Catalog colors** to see its original theme, or **Custom colors** to start from a draft derived from Dig’s light and dark themes. Use **Edit palette** and **Apply to preview** to check contrast. Switch Catalogs to compare the same colors with different typography and components.
+
+Download CSS and Palette JSON. Load the CSS after the Catalog styles and set `data-dig-palette` on the target region to the JSON’s `export_id`. The closest `data-dig-theme="light"` or `data-dig-theme="dark"` selects the theme. **Import Palette JSON** saves a dual-theme file in the browser’s personal library.
+
+The CLI uses its own library. Import the downloaded file and replace `my-colors` with the ID returned by the import.
+
+```bash
+node bin/dig-ui-skill.mjs palette import ./my-colors.json
+node bin/dig-ui-skill.mjs palette compose dig my-colors
+```
+
+Bridge requests accept `"catalog": "dig", "palette": "my-colors"`. Older single-theme Palette Lab files still support import and sync. Composition requires both themes.
+
+<a id="shaders-effects" name="shaders-effects"></a>
 <a name="independent-effects"></a>
 
 ## Using Shaders In Dig UI
@@ -237,7 +303,7 @@ Identical imports/updates are idempotent. Changed content needs a newer revision
 
 If preview stays static, inspect reduced motion, pause/static controls, scene dials, and GPU support. If import/update is rejected, inspect the schema/reference/revision or local-edit diagnostic before considering `--force`. If a draft is stale, reopen its matching original JSON/ZIP; it is retained rather than automatically applied to a different baseline.
 
-<a name="local-rules"></a>
+<a id="local-rules" name="local-rules"></a>
 
 ## Personal Customization
 
@@ -278,7 +344,9 @@ npx dig-ui-skill export workbuddy
 npx dig-ui-skill export workbuddy --output ~/Downloads/dig-ui-workbuddy.zip --lang en
 ```
 
-The export includes the selected language and any user local rules, palettes, and styles. The default output is `~/.config/dig-ui-skill/dig-ui-workbuddy.zip`; running the command again replaces that ZIP or the path supplied through `--output`.
+The ZIP includes the skill in the selected language and any personal rules, palettes, styles and effects you have saved locally. Check the contents before uploading.
+
+The default output is `~/.config/dig-ui-skill/dig-ui-workbuddy.zip`; running the command again replaces that ZIP or the path supplied through `--output`.
 
 <a name="review-redesign"></a>
 

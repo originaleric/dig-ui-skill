@@ -59,6 +59,14 @@ apple — 清晰产品对比；editorial — 叙事型差异；wise — 消费�
 - Tablet：隐藏最少差异列或 horizontal scroll。
 - Mobile：每个 plan 转为 stacked card，feature 列表在内。
 
+## Content Guidance
+
+For marketing decisions, read [Marketing](../workflows/marketing.md); focused acquisition work also uses [Landing Page](../workflows/marketing/landing-page.md). Apply only the current task scope.
+
+Compare explicit criteria, conditions, and sourced facts. Unknown competitor capabilities remain unknown; absence of documentation does not prove absence of support.
+
+The skeleton below is a structural demonstration. Names, customer logos, numbers, prices, promises, and placeholder links are not verified product facts or working integrations. Replace with sourced content and real destinations, or omit optional examples before delivery.
+
 ## Implementation Skeleton
 
 ```html

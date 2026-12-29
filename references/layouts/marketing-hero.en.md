@@ -26,11 +26,11 @@ slots:
   hero_visual:
     required: false
     role: supporting
-    description: 产品截图、mockup 或能力矩阵。
+    description: Optional product screenshot, mockup, or capability matrix; omit the entire node when unused.
   proof_strip:
     required: false
     role: summary
-    description: 客户 logo、指标或信任背书。
+    description: Sourced customer logos, metrics, or endorsements; omit when unavailable.
   feature_grid:
     required: false
     role: supporting
@@ -40,7 +40,7 @@ slots:
 ## Applicable Scenarios
 
 - 产品官网首页、功能发布页首屏
-- 需要强 value prop + 双 CTA 的 landing
+- Focused landing pages with a clear primary action; secondary CTA is optional
 - 品牌叙事 + 产品 mock 并重的入口页
 
 ## Avoid When
@@ -55,19 +55,29 @@ dig — 默认产品语言；editorial — 品牌叙事页；apple — 高端产
 
 ## Layout Rules
 
-- 桌面端 hero 区使用 asymmetric split：文案约 55%，视觉约 45%。
+- With a direct `hero_visual` slot, use a desktop asymmetric split: approximately 55% copy and 45% visual. Without it, use one full-width content column; retain no empty visual track or column gap.
 - 主标题必须是首屏最大文字块，不允许装饰抢主导。
-- 主 CTA 与次 CTA 并排，主 CTA 在左或上（LTR 阅读习惯）。
-- proof strip 在 hero 下方，高度克制，不做第二 hero。
+- Keep the primary CTA first (left/top in LTR). Add a subordinate secondary CTA only when useful; homepages retain appropriate navigation and multiple entries.
+- When sourced proof exists, place the restrained proof strip below the hero; otherwise omit this optional slot and its spacing.
 - feature grid 最多 4 列，每格单一信息点，不允许卡片套卡片。
 - 不允许把整个首屏做成一张大卡片。
 
 ## Responsive Rules
 
-- Desktop：topbar → hero split（headline + visual）→ proof strip → feature grid。
-- Tablet：topbar → headline → visual → proof → feature 2 列。
-- Mobile：topbar 简化；headline 全宽；CTA 全宽堆叠；visual 缩略；feature 单列。
+- Desktop: topbar → hero (copy + visual split when present; copy-only single column otherwise) → optional proof strip → optional feature grid.
+- Tablet: topbar → full-width headline → visual only when present → optional proof → optional feature grid; never create an empty visual row.
+- Mobile: simplified topbar; full-width headline; stacked full-width CTAs; compact visual only when present; optional features in one column.
 - 移动端主 CTA 最小高度 44px，不隐藏核心操作。
+
+## Content Guidance
+
+For marketing decisions, read [Marketing](../workflows/marketing.md); focused acquisition work also uses [Landing Page](../workflows/marketing/landing-page.md). Apply only the current task scope.
+
+This recipe owns the first screen, not the entire landing page. Compose page sections with one H1 and shared shell. Keep unnecessary subtitles/proof absent.
+
+The skeleton below is a structural demonstration. Names, customer logos, numbers, prices, promises, and placeholder links are not verified product facts or working integrations. Replace with sourced content and real destinations, or omit optional examples before delivery.
+
+The skeleton shows the visual-present case. For copy-only use, omit the entire direct child `[data-slot="hero_visual"]` (including any empty aside), retaining `.dig-hero-grid` and `.dig-hero-copy`. Do not merely clear or visually hide a retained placeholder: slot presence owns the layout choice. No extra variant flag is needed; adding/removing the node updates the same recipe automatically. Both cases keep existing narrow-container stacking.
 
 ## Implementation Skeleton
 
@@ -133,8 +143,12 @@ dig — 默认产品语言；editorial — 品牌叙事页；apple — 高端产
 
 ## Structural Notes
 
+The existing `.layout-marketing-hero` root owns the `layout-viewport` inline-size container; no external query wrapper is required. The 900px/600px thresholds measure this root’s content box (excluding padding and borders), so a narrow instance inside a wide page or same-named outer container responds to its own available width. Keep the declaration on the root, which is an ancestor of the queried grid and CTAs. The host assigns normal inline space (block fill, an allocated grid track, or flex space); do not rely on the contained content to establish a shrink-to-fit width.
+
 ```css
 .layout-marketing-hero {
+  container-type: inline-size;
+  container-name: layout-viewport;
   display: grid;
   gap: var(--dig-space-6);
   padding: var(--dig-space-4);
@@ -142,9 +156,13 @@ dig — 默认产品语言；editorial — 品牌叙事页；apple — 高端产
 
 .dig-hero-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(240px, 0.9fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--dig-grid-gutter);
   align-items: center;
+}
+
+.dig-hero-grid:has(> [data-slot="hero_visual"]) {
+  grid-template-columns: minmax(0, 1.1fr) minmax(240px, 0.9fr);
 }
 
 .dig-hero-copy {
@@ -196,8 +214,9 @@ dig — 默认产品语言；editorial — 品牌叙事页；apple — 高端产
 }
 
 @container layout-viewport (max-width: 900px) {
-  .dig-hero-grid {
-    grid-template-columns: 1fr;
+  .dig-hero-grid,
+  .dig-hero-grid:has(> [data-slot="hero_visual"]) {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .dig-feature-grid {
@@ -225,3 +244,9 @@ dig — 默认产品语言；editorial — 品牌叙事页；apple — 高端产
 - 切换 mono / editorial catalog 后层次是否仍清晰。
 - 移动端是否出现横向滚动。
 - feature 区是否像第二 hero（应避免）。
+
+- At a recipe root content-box width above 900px, test both the original skeleton and removal of the entire `hero_visual` node: the former retains the copy/visual split, while the latter has one track and copy spans the available grid width without a blank right column.
+- Remove and reinsert the visual node in the same instance without changing classes: the layout follows slot presence and CTA order remains stable.
+- At root content-box widths of 900px and below, test both cases: one track; visual follows copy only when present. At root content-box widths of 600px and below, preserve stacked CTAs and check horizontal overflow.
+- Repeat the two slot cases in dark/light and with short/long localized copy; verify optional proof/features do not influence the hero column decision.
+- Use the recipe HTML and CSS directly, with no external query container, at 375px/600px viewport widths. Then place it in a narrow plain wrapper, grid/flex region, and a wider same-named outer container; the root owns measurement in every case. Resize the same instance across the 900px/600px content-box boundaries with and without its visual slot.

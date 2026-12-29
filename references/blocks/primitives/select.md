@@ -20,6 +20,7 @@ compatible_catalogs: [all]
 
 ## Token Binding
 - 使用 `--dig-control-bg`、`--dig-surface-strong`、`--dig-accent`、`--dig-radius-pill`。
+- 页面内选项面板的内边距使用间距 token，并固定在面板与滚动区域之间。滚动列表或自动定位到选中项时，面板四周保留相同的内边距。
 
 ## States
 - default, hover, open, focus-visible, disabled, loading, error.
@@ -35,3 +36,4 @@ compatible_catalogs: [all]
 
 ## QA Notes
 - 确认 trigger 和 option 使用一致的圆角与 surface token。
+- 用超长选项列表验证自动定位到选中项以及滚动到首尾时的上下留白。

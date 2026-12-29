@@ -7,6 +7,12 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import "../assets/palette-composition.js";
+
+const {
+  personalPaletteBaseId, personalPaletteExportId, paletteIdWithSuffix, matchingPaletteIds, samePaletteVersion, validatePalettePayload,
+} = globalThis.DigUIPaletteComposition;
+const personalPalettePrefix = "personal:";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PACKAGE_ROOT = path.resolve(__dirname, "..");
@@ -229,6 +235,7 @@ Palette actions:
                                      Import an exported custom palette into user config
   palette sync [target|--all]        Sync user palettes into installed skill local assets
   palette show <id-or-file>          Print an imported user palette JSON
+  palette compose <catalog> <id>     Apply a personal dual-theme palette
 
 Style actions:
   style path                         Print the user local styles directory
@@ -279,6 +286,7 @@ Examples:
   npx dig-ui-skill palette import ~/Downloads/palette01.custompalette-20260710-120000.zip
   npx dig-ui-skill palette sync --all
   npx dig-ui-skill palette list
+  npx dig-ui-skill palette compose dig my-colors
   npx dig-ui-skill style import ~/Downloads/my-console-style.md
   npx dig-ui-skill style sync --all
   npx dig-ui-skill style list
@@ -523,21 +531,6 @@ function readPackageVersion(sourceRoot) {
   }
 }
 
-function normalizeHexColor(rawValue) {
-  const value = String(rawValue ?? "").trim();
-  if (/^#[0-9a-fA-F]{3}$/.test(value)) {
-    return `#${value
-      .slice(1)
-      .split("")
-      .map((char) => char + char)
-      .join("")
-      .toUpperCase()}`;
-  }
-  if (/^#[0-9a-fA-F]{6}$/.test(value)) {
-    return value.toUpperCase();
-  }
-  return "";
-}
 
 async function pathExists(targetPath) {
   try {
@@ -1075,25 +1068,52 @@ async function runLocalCommand(options) {
   }
 }
 
-function sanitizePaletteAssetName(rawName) {
-  const cleaned = String(rawName || "")
-    .trim()
-    .replace(/\.json$/i, "")
-    .replace(/\.zip$/i, "")
-    .replace(/[^a-zA-Z0-9._-]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-  return cleaned || `custompalette-${new Date().toISOString().replace(/[:.]/g, "-")}`;
+async function storedPaletteMatches(file, payload) {
+  try {
+    return samePaletteVersion(validatePalettePayload(await readPalettePayload(file)), payload);
+  } catch {
+    return false;
+  }
 }
 
-async function uniquePaletteAssetPath(baseName) {
-  await ensureDir(USER_PALETTES_DIR);
-  let candidate = path.join(USER_PALETTES_DIR, `${baseName}.json`);
-  let index = 2;
-  while (await pathExists(candidate)) {
-    candidate = path.join(USER_PALETTES_DIR, `${baseName}-${index}.json`);
-    index += 1;
-  }
-  return candidate;
+async function withPaletteLock(directory, name, action) {
+  await ensureDir(directory);
+  const { lock } = await import("./effect-lock.cjs");
+  const release = await lock(directory, {
+    lockfilePath: path.join(directory, name),
+    stale: 10000,
+    update: 2000,
+    retries: { retries: 12, minTimeout: 1000, maxTimeout: 1000, factor: 1 },
+  });
+  try { return await action(); }
+  finally { await release(); }
+}
+
+async function savePaletteAsset(baseId, payload) {
+  return withPaletteLock(USER_PALETTES_DIR, ".write-lock", async () => {
+    const savedIds = await listPaletteIds(USER_PALETTES_DIR);
+    const replicaDir = await paletteReplicaDirectory(PACKAGE_ROOT);
+    const replicaIds = await listPaletteIds(replicaDir);
+    for (let number = 1; ; number += 1) {
+      const candidate = number === 1 ? baseId : paletteIdWithSuffix(baseId, `-${number}`);
+      const saved = matchingPaletteIds(savedIds, candidate);
+      if (saved.length) {
+        const file = path.join(USER_PALETTES_DIR, `${saved[0]}.json`);
+        if (saved.length === 1 && await storedPaletteMatches(file, payload)) return { id: saved[0], file };
+        continue;
+      }
+      const synced = matchingPaletteIds(replicaIds, candidate);
+      if (synced.length > 1 || (synced.length === 1 &&
+        !await storedPaletteMatches(path.join(replicaDir, `${synced[0]}.json`), payload))) continue;
+
+      const id = synced[0] ?? candidate;
+      const file = path.join(USER_PALETTES_DIR, `${id}.json`);
+      await writeFileAtomically(file, `${JSON.stringify({ ...payload, export_id: id }, null, 2)}\n`, {
+        createOnly: true,
+      });
+      return { id, file };
+    }
+  });
 }
 
 function parseStoredZipJson(buffer, sourcePath) {
@@ -1125,6 +1145,28 @@ function parseStoredZipJson(buffer, sourcePath) {
   throw new Error(`No palette JSON found in ${sourcePath}`);
 }
 
+function parsePersonalPalette({ file, content }) {
+  try {
+    const payload = JSON.parse(content);
+    validatePalettePayload(payload);
+    return payload;
+  } catch (error) {
+    throw new Error(`${file}: ${error.message}`, { cause: error });
+  }
+}
+
+function personalPaletteDocument(stored, { forExport = false } = {}) {
+  const payload = parsePersonalPalette(stored);
+  const id = forExport ? personalPaletteExportId(stored.id, payload, isReservedPaletteId) : stored.id;
+  return payload.export_id === id
+    ? stored.content
+    : `${JSON.stringify({ ...payload, export_id: id }, null, 2)}\n`;
+}
+
+function isReservedPaletteId(id) {
+  return id === "draft";
+}
+
 async function readPalettePayload(sourcePath) {
   const absolutePath = path.resolve(sourcePath);
   const buffer = await fsp.readFile(absolutePath);
@@ -1134,54 +1176,6 @@ async function readPalettePayload(sourcePath) {
   return JSON.parse(buffer.toString("utf8"));
 }
 
-function validatePalettePayload(payload) {
-  if (!payload || typeof payload !== "object") {
-    throw new Error("Palette payload must be a JSON object");
-  }
-  if (payload.schema !== "dig.palette.export.v1") {
-    throw new Error("Palette payload schema must be dig.palette.export.v1");
-  }
-  if (payload.token_contract !== "palette_v1") {
-    throw new Error("Palette payload token_contract must be palette_v1");
-  }
-
-  const normalized = {
-    ...payload,
-    anchors: { ...(payload.anchors ?? {}) },
-    roles: { ...(payload.roles ?? {}) },
-    tokens: { ...(payload.tokens ?? {}) },
-  };
-  const roleToToken = {
-    "anchors.canvas": "--dig-bg",
-    "anchors.ink": "--dig-text",
-    "anchors.primary": "--dig-accent",
-    "roles.primary_strong": "--dig-accent-strong",
-    "anchors.support": "--dig-accent-2",
-    "roles.support_strong": "--dig-accent-2-strong",
-  };
-
-  for (const [rolePath, tokenName] of Object.entries(roleToToken)) {
-    const [group, key] = rolePath.split(".");
-    const roleValue = normalizeHexColor(normalized[group]?.[key]);
-    const tokenValue = normalizeHexColor(normalized.tokens?.[tokenName]);
-    if (!roleValue) {
-      throw new Error(`Palette payload missing valid ${rolePath} hex`);
-    }
-    if (!tokenValue) {
-      throw new Error(`Palette payload missing valid tokens.${tokenName} hex`);
-    }
-    if (roleValue !== tokenValue) {
-      throw new Error(`Palette payload mismatch: ${rolePath} (${roleValue}) must equal tokens.${tokenName} (${tokenValue})`);
-    }
-    normalized[group][key] = roleValue;
-    normalized.tokens[tokenName] = tokenValue;
-  }
-
-  normalized.css = Object.entries(roleToToken)
-    .map(([, tokenName]) => `${tokenName}: ${normalized.tokens[tokenName]};`)
-    .join("\n");
-  return normalized;
-}
 
 async function runPaletteImport(options) {
   const sourcePath = options.values[0];
@@ -1198,12 +1192,12 @@ async function runPaletteImport(options) {
       source_file: path.resolve(sourcePath),
     },
   };
-  const baseName = sanitizePaletteAssetName(payload.export_id || payload.slug || path.basename(sourcePath));
-  const destPath = await uniquePaletteAssetPath(baseName);
-  await fsp.writeFile(destPath, `${JSON.stringify(importedPayload, null, 2)}\n`, "utf8");
+  const baseId = personalPaletteBaseId(payload, isReservedPaletteId, path.basename(sourcePath));
+  const saved = await savePaletteAsset(baseId, importedPayload);
   console.log("Imported local palette");
-  console.log(`  file: ${destPath}`);
-  console.log(`  name: ${payload.name?.zh || payload.name?.en || payload.slug || baseName}`);
+  console.log(`  id: ${saved.id}`);
+  console.log(`  file: ${saved.file}`);
+  console.log(`  name: ${payload.name?.zh || payload.name?.en || payload.slug || baseId}`);
   console.log(`  primary: ${payload.anchors.primary}`);
   console.log(`  support: ${payload.anchors.support}`);
 
@@ -1214,20 +1208,31 @@ async function runPaletteImport(options) {
   }
 }
 
-async function runPaletteList() {
-  await ensureDir(USER_PALETTES_DIR);
-  const entries = (await fsp.readdir(USER_PALETTES_DIR, { withFileTypes: true }))
+async function listPaletteIds(directory, { allowMissing = true } = {}) {
+  let entries;
+  try {
+    entries = await fsp.readdir(directory, { withFileTypes: true });
+  } catch (error) {
+    if (error.code === "ENOENT" && allowMissing) return [];
+    throw error;
+  }
+  return entries
     .filter((entry) => entry.isFile() && entry.name.endsWith(".json"))
-    .map((entry) => entry.name)
+    .map((entry) => entry.name.slice(0, -5))
     .sort();
+}
+
+async function runPaletteList() {
+  const entries = await listPaletteIds(USER_PALETTES_DIR);
   if (entries.length === 0) {
     console.log(`No local palettes found: ${USER_PALETTES_DIR}`);
     return;
   }
-  for (const entry of entries) {
+  for (const id of entries) {
+    const entry = `${id}.json`;
     const fullPath = path.join(USER_PALETTES_DIR, entry);
     try {
-      const payload = JSON.parse(await fsp.readFile(fullPath, "utf8"));
+      const payload = parsePersonalPalette({ file: fullPath, content: await fsp.readFile(fullPath, "utf8") });
       console.log(`${entry}  ${payload.name?.zh || payload.name?.en || payload.slug || "-"}  ${payload.anchors?.primary || "-"}`);
     } catch {
       console.log(`${entry}  unreadable`);
@@ -1235,16 +1240,39 @@ async function runPaletteList() {
   }
 }
 
+async function readPersonalPalette(reference) {
+  for (const directory of [USER_PALETTES_DIR, await paletteReplicaDirectory(PACKAGE_ROOT)]) {
+    const matches = matchingPaletteIds(await listPaletteIds(directory), reference);
+    if (matches.length > 1) {
+      throw new Error(`Multiple personal palettes match "${reference}": ${matches.join(", ")}. Use the exact ID.`);
+    }
+    if (matches.length === 1) {
+      const [id] = matches;
+      const file = path.join(directory, `${id}.json`);
+      return { id, file, content: await fsp.readFile(file, "utf8") };
+    }
+  }
+  return null;
+}
+
 async function runPaletteShow(options) {
-  const id = options.values[0];
-  if (!id) {
+  const reference = options.values[0];
+  if (!reference) {
     throw new Error("palette show requires an id or JSON file name");
   }
-  const fileName = id.endsWith(".json") ? id : `${id}.json`;
-  const fullPath = path.isAbsolute(fileName)
-    ? fileName
-    : path.join(USER_PALETTES_DIR, path.basename(fileName));
-  const content = await fsp.readFile(fullPath, "utf8");
+  const id = reference.startsWith(personalPalettePrefix)
+    ? reference.slice(personalPalettePrefix.length)
+    : path.basename(reference);
+  const jsonFile = id.endsWith(".json");
+  let content;
+  if (path.isAbsolute(reference)) {
+    content = await fsp.readFile(jsonFile ? reference : `${reference}.json`, "utf8");
+  } else {
+    // Old IDs can themselves end in .json. Look up the exact ID before the filename alias.
+    const stored = await readPersonalPalette(id) ?? (jsonFile ? await readPersonalPalette(id.slice(0, -5)) : null);
+    if (!stored) throw new Error(`No personal palette found for "${reference}"`);
+    content = personalPaletteDocument(stored, { forExport: true });
+  }
   process.stdout.write(content);
   if (!content.endsWith("\n")) {
     process.stdout.write("\n");
@@ -1269,12 +1297,48 @@ function resolvePaletteSyncTargets(options) {
   return targets;
 }
 
-async function syncPalettesIntoSkillDir(skillDir) {
-  await ensureDir(USER_PALETTES_DIR);
+function paletteReplicaBackup(destDir) {
+  return path.join(path.dirname(destDir), ".palettes-backup");
+}
+
+async function paletteReplicaDirectory(skillDir) {
   const destDir = path.join(skillDir, LOCAL_PALETTES_RELATIVE);
-  await removePath(destDir);
-  await copyDirectory(USER_PALETTES_DIR, destDir);
-  return destDir;
+  return await pathExists(destDir) ? destDir : paletteReplicaBackup(destDir);
+}
+
+async function syncPalettesIntoSkillDir(skillDir) {
+  const destDir = path.join(skillDir, LOCAL_PALETTES_RELATIVE);
+  const parent = path.dirname(destDir);
+  const backup = paletteReplicaBackup(destDir);
+  return withPaletteLock(parent, ".palettes-sync-lock", async () => {
+    if (await pathExists(backup)) {
+      if (await pathExists(destDir)) await removePath(backup);
+      else await fsp.rename(backup, destDir);
+    }
+    const stage = await fsp.mkdtemp(path.join(parent, ".palettes-stage-"));
+    try {
+      for (const id of await listPaletteIds(USER_PALETTES_DIR, { allowMissing: false })) {
+        const filename = `${id}.json`;
+        const file = path.join(USER_PALETTES_DIR, filename);
+        const stagedFile = path.join(stage, filename);
+        await fsp.copyFile(file, stagedFile);
+        const content = await fsp.readFile(stagedFile, "utf8");
+        const document = personalPaletteDocument({ id, file, content });
+        if (document !== content) await fsp.writeFile(stagedFile, document, "utf8");
+      }
+      if (await pathExists(destDir)) await fsp.rename(destDir, backup);
+      try {
+        await fsp.rename(stage, destDir);
+      } catch (error) {
+        if (await pathExists(backup)) await fsp.rename(backup, destDir);
+        throw error;
+      }
+      await removePath(backup);
+      return destDir;
+    } finally {
+      await removePath(stage);
+    }
+  });
 }
 
 async function syncPalettesToTarget(targetKey) {
@@ -1299,6 +1363,24 @@ async function runPaletteSync(options) {
   }
 }
 
+async function resolvePaletteComposition(catalog, reference) {
+  const validId = /^[a-z0-9][a-z0-9._-]*$/i;
+  if (typeof catalog !== "string" || !validId.test(catalog) || /^palette\d+$/i.test(catalog) || catalog === "custompalette") {
+    throw new Error("A palette override requires one brand or style Catalog as its base");
+  }
+  const personal = typeof reference === "string" && reference.startsWith(personalPalettePrefix);
+  const id = personal ? reference.slice(personalPalettePrefix.length) : reference;
+  if (typeof id !== "string" || !validId.test(id)) {
+    throw new Error("A palette override requires an imported dual-theme palette ID");
+  }
+  const stored = await readPersonalPalette(id);
+  if (!stored) throw new Error(`No composable palette found for "${reference}"`);
+  const payload = parsePersonalPalette(stored);
+  const scopeId = personalPaletteExportId(stored.id, payload, isReservedPaletteId);
+  if (!payload.theme_tokens) throw new Error(`Palette "${scopeId}" requires both light and dark theme tokens for composition`);
+  return globalThis.DigUIPaletteComposition.createPaletteOverride(scopeId, payload.theme_tokens);
+}
+
 async function runPaletteCommand(options) {
   const action = options.localAction;
   switch (action) {
@@ -1317,8 +1399,15 @@ async function runPaletteCommand(options) {
     case "show":
       await runPaletteShow(options);
       break;
+    case "compose": {
+      if (options.values.length !== 2) throw new Error("palette compose requires a Catalog and a palette ID");
+      const [catalog, id] = options.values;
+      const override = await resolvePaletteComposition(catalog, id);
+      console.log(JSON.stringify({ catalog, palette: override.id, palette_override: override }, null, 2));
+      break;
+    }
     default:
-      throw new Error("palette requires an action: path, list, import, sync, or show");
+      throw new Error("palette requires an action: path, list, import, sync, show, or compose");
   }
 }
 
@@ -1809,17 +1898,18 @@ async function getOutputFileMode(outputPath) {
   }
 }
 
-async function writeFileAtomically(outputPath, content) {
-  const resolvedOutputPath = await resolveOutputFilePath(outputPath);
+async function writeFileAtomically(outputPath, content, { createOnly = false } = {}) {
+  const resolvedOutputPath = createOnly ? path.resolve(outputPath) : await resolveOutputFilePath(outputPath);
   const outputDir = path.dirname(resolvedOutputPath);
-  const mode = await getOutputFileMode(resolvedOutputPath);
-  const tempDir = await fsp.mkdtemp(path.join(outputDir, `.${path.basename(outputPath)}.tmp-`));
-  const tempPath = path.join(tempDir, path.basename(outputPath));
+  const mode = createOnly ? 0o600 : await getOutputFileMode(resolvedOutputPath);
+  const tempDir = await fsp.mkdtemp(path.join(outputDir, ".dig-write-"));
+  const tempPath = path.join(tempDir, "output");
 
   try {
     await fsp.writeFile(tempPath, content, { mode });
     await fsp.chmod(tempPath, mode);
-    await fsp.rename(tempPath, resolvedOutputPath);
+    if (createOnly) await fsp.link(tempPath, resolvedOutputPath);
+    else await fsp.rename(tempPath, resolvedOutputPath);
   } finally {
     await fsp.rm(tempDir, { recursive: true, force: true });
   }
@@ -1869,7 +1959,9 @@ async function writeStoredZip(sourceRoot, outputPath) {
     centralHeader.writeUInt16LE(0, 32);
     centralHeader.writeUInt16LE(0, 34);
     centralHeader.writeUInt16LE(0, 36);
-    centralHeader.writeUInt32LE(0, 38);
+    // Unix ZIP entries store the file type and permissions in the upper 16 bits.
+    const unixMode = 0o100000 | (stat.mode & 0o777);
+    centralHeader.writeUInt32LE(unixMode * 0x10000, 38);
     centralHeader.writeUInt32LE(offset, 42);
     centralChunks.push(centralHeader, fileName);
     offset += localHeader.length + fileName.length + content.length;
@@ -1923,7 +2015,14 @@ async function runWorkBuddyExport(options) {
 
   try {
     await copySkillAssets(options.source, stagingRoot);
+    const hasPaletteComposer = [
+      "assets/palettes/preview-template.html",
+      "renders/palettes/compose.html",
+      "renders/palettes/library.js",
+    ].some(file => fs.existsSync(path.join(stagingRoot, file)));
+    if (hasPaletteComposer) validatePaletteRenders(stagingRoot);
     await applyLanguagePack(options.source, stagingRoot, language);
+    if (hasPaletteComposer) validatePaletteRenders(stagingRoot);
     runChecked("node", [path.join(PACKAGE_ROOT, "validate-dig-catalog-preview.mjs"), "--style-sources"], stagingRoot);
     if (hasLocalRules) {
       await copyFileSafe(USER_LOCAL_RULES_PATH, localRulesPath);
@@ -2353,7 +2452,12 @@ async function runValidate(options) {
   if (target !== "renders") {
     throw new Error("validate requires target: renders");
   }
+  validatePaletteRenders(PACKAGE_ROOT);
   runChecked("node", [path.join(PACKAGE_ROOT, "validate-dig-render-ops.mjs")]);
+}
+
+function validatePaletteRenders(directory) {
+  runChecked("python3", [path.join(directory, "sync_renders.py"), "--check-palettes"], directory);
 }
 
 function digestBytes(data) {
@@ -2446,12 +2550,14 @@ function normalizeBridgeArtifactPath(rawPath) {
   return cleaned;
 }
 
-function buildBridgeFileContent(input, catalog, layout) {
+function buildBridgeFileContent(input, catalog, layout, palette) {
   const prompt = String(input.prompt ?? "").trim();
   const title = prompt
     ? prompt.replace(/\s+/g, " ").slice(0, 96)
     : "Dig UI Production Surface";
   const framework = normalizeBridgeChoice(input.framework, "react");
+  const paletteAttribute = palette ? ` data-dig-palette="${escapeMarkupAttribute(palette.id)}"` : "";
+  const styleTag = palette ? `<style>\n${palette.css}</style>` : "";
 
   if (framework === "html") {
     const catalogAttribute = escapeMarkupAttribute(catalog);
@@ -2461,10 +2567,10 @@ function buildBridgeFileContent(input, catalog, layout) {
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Dig UI</title>
+    <title>Dig UI</title>${styleTag ? `\n    ${styleTag}` : ""}
   </head>
   <body>
-    <main class="dig-shell" data-catalog="${catalogAttribute}" data-layout="${layoutAttribute}">
+    <main class="dig-shell" data-catalog="${catalogAttribute}" data-layout="${layoutAttribute}"${paletteAttribute}>
       <h1>${escapeHtml(title)}</h1>
       <p>Generated by dig-ui-skill bridge.</p>
     </main>
@@ -2477,11 +2583,11 @@ function buildBridgeFileContent(input, catalog, layout) {
     const catalogAttribute = escapeMarkupAttribute(catalog);
     const layoutAttribute = escapeMarkupAttribute(layout);
     return `<template>
-  <main class="dig-shell" data-catalog="${catalogAttribute}" data-layout="${layoutAttribute}">
+  <main class="dig-shell" data-catalog="${catalogAttribute}" data-layout="${layoutAttribute}"${paletteAttribute}>
     <h1>${escapeHtml(title)}</h1>
     <p>Generated by dig-ui-skill bridge.</p>
   </main>
-</template>
+</template>${styleTag ? `\n${styleTag}` : ""}
 `;
   }
 
@@ -2489,7 +2595,7 @@ function buildBridgeFileContent(input, catalog, layout) {
   const layoutAttribute = escapeMarkupAttribute(layout);
   return `export default function App() {
   return (
-    <main className="dig-shell" data-catalog="${catalogAttribute}" data-layout="${layoutAttribute}">
+    <main className="dig-shell" data-catalog="${catalogAttribute}" data-layout="${layoutAttribute}"${paletteAttribute}>${palette ? `\n      <style>{${JSON.stringify(palette.css)}}</style>` : ""}
       <section className="dig-page-header">
         <p className="dig-eyebrow">Dig UI</p>
         <h1>${escapeJsxText(title)}</h1>
@@ -2551,28 +2657,33 @@ async function runBridge(options) {
 
   const input = JSON.parse(await fsp.readFile(options.inputJson, "utf8"));
   const catalog = normalizeBridgeChoice(input.catalog, "dig");
+  const paletteId = normalizeBridgeChoice(input.palette, "");
+  const palette = paletteId ? await resolvePaletteComposition(catalog, paletteId) : null;
   const layout = inferBridgeLayout(input);
   const version = readPackageVersion(PACKAGE_ROOT);
-  const summary = `Dig UI ${input.task || "design"} bridge output using ${layout} + ${catalog}.`;
+  const summary = `Dig UI ${input.task || "design"} bridge output using ${layout} + ${catalog}${palette ? ` + ${palette.id}` : ""}.`;
+  const paletteDigest = palette ? `:${digestString(palette.css)}` : "";
   const output = {
     summary,
     task: String(input.task ?? "design"),
     catalog,
     layout,
+    ...(palette ? { palette: palette.id, palette_override: palette } : {}),
     metadata: {
       dig_ui_skill_version: version,
       schema_version: "dig-ui-skill.bridge.v1",
       catalog,
       layout,
+      ...(palette ? { palette: palette.id } : {}),
       style_profile: "dig-ui-bridge",
-      theme_digest: digestString(`${catalog}:${layout}:theme`),
-      design_system_digest: digestString(`${version}:${catalog}:${layout}`),
+      theme_digest: digestString(`${catalog}:${layout}:theme${paletteDigest}`),
+      design_system_digest: digestString(`${version}:${catalog}:${layout}${paletteDigest}`),
     },
   };
 
   if (input.options?.return_patch) {
     const target = selectBridgeTargetFile(input);
-    const content = buildBridgeFileContent(input, catalog, layout);
+    const content = buildBridgeFileContent(input, catalog, layout, palette);
     const diff = buildUnifiedDiff(target.path, target.before, content);
     output.patch = diff;
     output.artifact_outputs = [

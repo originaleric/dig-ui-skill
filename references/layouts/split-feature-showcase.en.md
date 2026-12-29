@@ -58,6 +58,14 @@ apple — 产品 theater；dig — 能力详解；editorial — 叙事型 featur
 - Desktop：alternating split rows。
 - Tablet/mobile：一律 text 上、visual 下。
 
+## Content Guidance
+
+For marketing decisions, read [Marketing](../workflows/marketing.md); focused acquisition work also uses [Landing Page](../workflows/marketing/landing-page.md). Apply only the current task scope.
+
+Each section explains an actual mechanism or benefit supported by product facts; add a local CTA only when it advances the page goal. Do not invent quantified outcomes.
+
+The skeleton below is a structural demonstration. Names, customer logos, numbers, prices, promises, and placeholder links are not verified product facts or working integrations. Replace with sourced content and real destinations, or omit optional examples before delivery.
+
 ## Implementation Skeleton
 
 ```html

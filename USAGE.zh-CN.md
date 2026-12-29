@@ -47,6 +47,57 @@
 
 ---
 
+<a id="preview" name="preview"></a>
+
+## 本地预览
+
+在 GitHub 上点击 HTML 链接可查看源码。要操作预览，请在仓库根目录运行下面的命令，再打开对应地址。
+
+```bash
+python3 -m http.server 8000 --bind 127.0.0.1 --directory .
+```
+
+```text
+http://127.0.0.1:8000/renders/
+http://127.0.0.1:8000/renders/palettes/compose.html
+http://127.0.0.1:8000/renders/effects/
+http://127.0.0.1:8000/assets/demos/liquid-glass/
+```
+
+<a id="marketing-landing-page" name="marketing-landing-page"></a>
+
+## Marketing 与 Landing Page
+
+Marketing 是 Dig UI 内的营销领域通则，负责受众、价值主张、主要动作、证明和顾虑；Landing Page 是其中按需加载的专项模块，负责访问承诺、长短页编排和转化路径。用户直接说 landing page、landing-page、落地页或着陆页即可表达需求，无需先提 marketing。
+
+先读 [Marketing](./references/workflows/marketing.md)，落地页再读 [专项模块](./references/workflows/marketing/landing-page.md)，共用一次上下文和 Dig Read。普通官网与功能页只用通则；用户把官网称为 landing page 时按实际多入口目标处理。legacy `page_type: marketing` 不会把登录、404、已登录账单或控制台自动变成营销任务。
+
+所有 brand、palette、style、custompalette、customstyle 入口继续可选，每页仍只用一个 base catalog，并保留场景适配、Use/Avoid 和 block 兼容约束。模块不固定视觉，也不新增 catalog。事实、价格和承诺在切换视觉时保持。
+
+可直接使用的请求：
+
+```text
+使用 Dig UI，为现有产品做一个 landing page，目标是预约演示，使用 dig catalog。
+先读项目资料；没有客户和指标时省略背书，不编造免费条款。
+```
+
+```text
+使用 Dig UI，用 editorial catalog 重构现有 landing page。
+保留产品事实与预约目标，按访客已知信息选择内容深度，再完成页面实现。
+```
+
+```text
+只修改这个落地页的 Hero 标题，复用现有受众、主要动作和 customstyle，不重做整页。
+```
+
+```text
+Review 这个 landing page 的信息结构、CTA 和证明材料；只报告有依据的问题与方向。
+```
+
+同一预约目标也可选择 apple、palette 或本地 customstyle；用户明确指定的资产优先，未指定则按 layout 推荐与适配选择。数据缺失时省略可选 proof，复杂产品可解释机制，简单下载页不强制 FAQ 或 tagline。
+
+实现按范围验证真实路径与表单状态；原型说明未接入事项。公开站点按本次集成范围检查元信息、真实链接和返回路径，不自动安装 analytics 或发布。对搜索策略可按可用性使用 dig-seo-geo，保持 Dig UI 独立可用。
+
 ## 📦 多工具安装与更新
 
 `dig-ui-skill` 提供统一 CLI，可将当前 skill 安装到 Codex、Cursor、Claude Code 的个人 skill 目录。日常使用优先通过 CLI 安装，避免手动复制时漏掉 `references/`、`assets/`、`renders/` 或适配模板。
@@ -92,6 +143,8 @@ npx dig-ui-skill update --all
 
 `update` 也会保留用户 palette / style 资产。用户自定义 palette 的真源在 `~/.config/dig-ui-skill/palettes/`，用户自定义 style 的真源在 `~/.config/dig-ui-skill/styles/`；已安装 skill 中的 `references/local/palettes/` 与 `references/local/styles/` 只是同步副本。
 
+个人 Palette 按实际保存的 ID 组合。大小写不同但内容相同的重复导入会复用原 ID。同步 Palette 失败时，上一次成功同步的副本仍可用于读取。
+
 ### WorkBuddy 导出
 
 为 WorkBuddy 的「技能 → 添加技能 → 上传技能」流程生成一个自包含 ZIP：
@@ -101,9 +154,11 @@ npx dig-ui-skill export workbuddy
 npx dig-ui-skill export workbuddy --output ~/Downloads/dig-ui-workbuddy.zip --lang en
 ```
 
-导出包包含所选语言和当前用户 local rules、palette、style。默认输出路径是 `~/.config/dig-ui-skill/dig-ui-workbuddy.zip`；再次运行会直接覆盖该 ZIP，或覆盖 `--output` 指定的路径。
+导出的 ZIP 包含所选语言的 Skill，以及本机已有的个人规则、配色、风格和特效。上传前请检查包内内容。
 
-<a name="local-rules"></a>
+默认输出路径是 `~/.config/dig-ui-skill/dig-ui-workbuddy.zip`；再次运行会直接覆盖该 ZIP，或覆盖 `--output` 指定的路径。
+
+<a id="local-rules" name="local-rules"></a>
 
 ### 个人定制与 Global Rules
 
@@ -146,7 +201,7 @@ npx dig-ui-skill install cursor --project /path/to/your/repo
 
 ---
 
-<a name="palette"></a>
+<a id="palette" name="palette"></a>
 
 ## 🎨 Color Palette Catalog 与 Palette Lab
 
@@ -181,7 +236,7 @@ npx dig-ui-skill palette sync --all
 
 ---
 
-<a name="style"></a>
+<a id="style" name="style"></a>
 
 ## 🧩 Style Catalog 与 Style Lab
 
@@ -227,7 +282,24 @@ npx dig-ui-skill style sync --all
 
 ---
 
-<a name="shaders-effects"></a>
+<a id="palette-composition" name="palette-composition"></a>
+
+## 组合 Catalog 和 Palette
+
+打开[配色组合预览](./renders/palettes/compose.html)，选择基础 Catalog。选择「Catalog 原色」查看原有主题，或选择「自定义配色」，从 Dig 的浅深主题草稿开始。点击「编辑配色」，分别调整两种主题的颜色，再点击「应用到预览」检查对比度。切换 Catalog 可以比较同一配色在不同字体和组件上的效果。
+
+下载 CSS 和 Palette JSON。将 CSS 放在基础 Catalog 样式之后，在目标区域设置 `data-dig-palette`，值取 JSON 的 `export_id`。最近的 `data-dig-theme="light"` 或 `data-dig-theme="dark"` 决定主题。用「导入 Palette JSON」把双主题文件保存到浏览器的个人配色库。
+
+命令行使用独立的个人配色库。先导入下载的文件，再用返回的 ID 替换下例的 `my-colors`。
+
+```bash
+node bin/dig-ui-skill.mjs palette import ./my-colors.json
+node bin/dig-ui-skill.mjs palette compose dig my-colors
+```
+
+设计桥接可同时传入 `"catalog": "dig", "palette": "my-colors"`。旧版单主题 Palette Lab 文件仍可导入和同步，组合时需要双主题文件。
+
+<a id="shaders-effects" name="shaders-effects"></a>
 <a name="独立-effects-能力"></a>
 
 ## 在 Dig UI 中使用 Shaders 特效

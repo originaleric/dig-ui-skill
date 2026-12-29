@@ -303,10 +303,22 @@ contrast:
 ```
 ````
 
+## Catalog and Palette Composition
+
+Choose one base brand or style Catalog and one optional palette override. The Catalog owns layout compatibility, typography, geometry, shadows, and interaction. The palette supplies shared color roles for both light and dark themes. A palette can also be the base Catalog when color is the starting point.
+
+Open [Palette Composer](../renders/palettes/compose.html) to edit a draft derived from Dig’s two themes or import a personal Palette JSON. The [shared color roles](../assets/palette-composition.js) define the text, button, focus and control contrast checks. The generated library contains the base Catalogs. Personal assets stay separate.
+
+Download CSS and JSON together. The CSS targets the JSON’s `export_id`. Load the CSS after the Catalog and set `data-dig-palette` on the target region. The nearest `data-dig-theme` selects light or dark, with light as the default. Check custom surfaces that use Catalog-specific colors separately.
+
+Import the file with `dig-ui-skill palette import <file>`. Use the returned ID for `dig-ui-skill palette compose <catalog> <id>` or pass it as the optional `palette` field alongside `catalog` in bridge requests. Composition requires complete `theme_tokens.light` and `theme_tokens.dark` maps. Single-mode assets retain standalone import and sync.
+
+Lookups prefer exact IDs, then unique case-insensitive matches. An identical import reuses the stored ID. A conflicting version receives a separate ID. Sync validates the staged files before replacing the installed copy.
+
 ## Rules
 
 - Do not mix multiple palette catalogs in one page or page group.
-- Do not mix a palette catalog with a brand catalog unless the user explicitly asks for a hybrid. If hybridizing, choose one as the base and document the other as inspiration only.
+- When the user selects both, apply the palette as a dual-theme color override on the chosen base brand or style Catalog.
 - Palette catalogs must define where colors are used, not only list hex values.
 - Palette catalogs must keep `category`, directory, manifest group, and render registry group aligned as `palettes`.
 - Palette catalog filename, frontmatter `slug`, render URL, and registry slug must match exactly.

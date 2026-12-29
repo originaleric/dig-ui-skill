@@ -1,6 +1,6 @@
 ---
 name: dig-ui
-description: 用于 Dig 网页与产品界面的设计系统 skill。Use when the user mentions dig-ui, dig-ui-skill, Dig UI, catalog/wise, catalog/dig, CSS token, layout recipe, block library, dashboard, runtime, marketing, docs, or frontend UI review. Read global-rules.md first, then local rules and local extensions when present.
+description: 用于 Dig 网页与产品界面的设计系统 skill。Use when the user mentions dig-ui, dig-ui-skill, Dig UI, catalog/wise, catalog/dig, CSS token, layout recipe, block library, dashboard, runtime, marketing, landing page, landing-page, 落地页, 着陆页, docs, or frontend UI review. Read global-rules.md first, then local rules and local extensions when present.
 ---
 
 # dig-ui
@@ -23,7 +23,13 @@ Dig UI 是 AI 可执行的产品界面设计系统。它通过 `dig-read + workf
 
 ## 工作流
 
+### Marketing 与 Landing Page 路由
+
+营销整页任务先读 [Marketing workflow](references/workflows/marketing.md)。用户请求 landing page、landing-page、落地页、着陆页或同类获客目标时，同时读取 [Landing Page 模块](references/workflows/marketing/landing-page.md)。共用一次上下文判断，按实际请求采用完整或局部范围；用户把官网称为 landing page 时保留合理多入口。不能只凭 legacy `page_type: marketing` 将登录、404、已登录账单或操作界面引入营销流程。与其他 workflow 组合时不重复 intake；catalog 选择机制与既有适用边界保持。
+
 ### 1. 输出 Dig Read
+
+按任务读取适用的 [Review](references/workflows/review.md)、[Redesign](references/workflows/redesign.md)、[Execution](references/workflows/execution.md) 或 [Image Reference](references/workflows/image-reference.md)，再做资产选择。只审查时交付审查结果。已有页面改造按 Redesign 确定范围，局部修改用现有 layout、catalog 和 blocks 作为起点。
 
 对页面生成或 UI review 任务，先读取 `references/dig-read.md`，再用一句话确认：
 
@@ -39,11 +45,9 @@ using <layout> layout + <catalog> catalog.
 - `INTERACTION_ENERGY`
 - `OPERATIONAL_CRITICALITY`
 
-如果任务明显属于 review、redesign、execution 或 image-reference 场景，同时读取 `references/workflows/` 中的对应 workflow。
-
 ### 2. 选择 layout
 
-先读 `references/layouts/README.md`，再读取最匹配的 layout 文件。layout 负责信息结构、slots、响应式顺序和 QA notes，不负责品牌色。
+需要选择 layout 时，先读 `references/layouts/README.md`，再读取最匹配的 layout 文件。layout 负责信息结构、slots、响应式顺序和 QA notes，不负责品牌色。
 
 若存在 `references/local/manifest.yaml` 或 `references/local/layouts/`，优先判断是否有项目级 layout 更适合。local layout 应使用 `extends`，避免静默复制官方 layout。
 
@@ -67,13 +71,15 @@ using <layout> layout + <catalog> catalog.
 
 当决定使用内置 style catalog 时，读取 `references/catalogs/styles/README.md` 后再选择具体 style。它按任务、avoid 边界与 render archetype 路由，避免仅因颜色或标题气质相似而误选 style。
 
-### 4. 选择 blocks
-
-涉及常见组件或业务模块时，读取 `references/blocks/README.md` 和相关 block 文件。优先使用 block 协议，不临时发明重复结构。
-
 用户说「用 paper infographic 效果」或「用纸面图解风格」时，直接选用 [paper-infographic](references/catalogs/styles/paper-infographic.md) 并应用它完整的双主题规则。子风格与顶层风格都可单独选用。
 
 用户说「Liquid Glass」或「用液态玻璃风格」时，直接选用顶层 [liquid-glass](references/catalogs/styles/liquid-glass.md)，将玻璃用于底部导航和浮动工具栏。完整的 Apple 品牌或产品展示使用 [apple](references/catalogs/media-consumer/apple.md)。
+
+同时选择 Catalog 和 Palette 时，保留一个品牌或风格基础 Catalog，并通过可选 `palette` 应用浅深色覆盖。用 `dig-ui-skill palette compose <catalog> <palette>` 获取 CSS 与语义 token，按 [组合协议](references/color-palette-catalogs.md#catalog-and-palette-composition) 应用到页面范围。
+
+### 4. 选择 blocks
+
+涉及常见组件或业务模块时，读取 `references/blocks/README.md` 和相关 block 文件。优先使用 block 协议，不临时发明重复结构。
 
 常见 blocks：
 
@@ -132,7 +138,7 @@ render 只用于 catalog 视觉维护预览，不是第二套规范；layout 和
 
 ## 独立 Effects 能力
 
-页面按 `layout + 一个 base catalog + blocks + effects` 组合。Effects 独立于所有 brand / palette / style catalog；Shaders 只是渲染 provider，不新增 catalog 类型或兼容 catalog 白名单。
+页面按 `layout + 一个 base catalog + 可选 palette + blocks + effects` 组合。Effects 独立于所有 brand / palette / style catalog；Shaders 只是渲染 provider，不新增 catalog 类型或兼容 catalog 白名单。
 
 用户要求动态背景、shader、材质、网点或鼠标特效时，读取 `references/effects/README.md`、`references/shared/effect-manifest.yaml` 和所选 recipe JSON。颜色通过语义 token 绑定当前主题，适用性按挂载区域、阅读密度、交互强度和任务关键性判断。保持业务 DOM、焦点和滚动可用，统一执行 reduced-motion、静态降级及资源释放。
 

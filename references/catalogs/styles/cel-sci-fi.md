@@ -1,7 +1,7 @@
 ---
 slug: cel-sci-fi
 name: Cel Sci-Fi
-name_zh: 赛璐璐科幻
+name_zh: 复古科幻动画
 name_en: Cel Sci-Fi
 kind: style-catalog
 category: styles
@@ -16,7 +16,7 @@ render:
   canvas: sci-fi-dual
 ---
 
-# Cel Sci-Fi / 赛璐璐科幻
+# Cel Sci-Fi / 复古科幻动画
 
 ## Overview
 

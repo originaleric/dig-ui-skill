@@ -53,7 +53,11 @@ export async function listEffects({includeLocal=true,legacyDrivers=true}={}){
 export async function resources(){
   const names=['LICENSE','assets/effects/protocol.mjs','assets/effects/components.mjs','assets/effects/color.mjs','assets/effects/runtime.mjs','assets/effects/archive.mjs','assets/effects/export.mjs','assets/effects/shaders-js.mjs','assets/effects/SHADERS-LICENSE.txt','assets/effects/THIRD-PARTY-NOTICES.txt','assets/effects/lab.bundle.js','assets/effects/lab.css','adapters/react/DigEffect.jsx'];
   const result={};for(const name of names)result[name]=await fs.readFile(path.join(packageRoot,name),'utf8');
-  const font=await fs.readFile(path.join(packageRoot,'assets/fonts/bootstrap-icons.woff2'));result['assets/effects/lab.css']=result['assets/effects/lab.css'].replace("url('../fonts/bootstrap-icons.woff2')",`url('data:font/woff2;base64,${font.toString('base64')}')`);return result;
+  const font=await fs.readFile(path.join(packageRoot,'assets/fonts/bootstrap-icons.woff2'));
+  const pickerCss=await fs.readFile(path.join(packageRoot,'assets/color-picker.css'),'utf8');
+  const labCss=result['assets/effects/lab.css'].replace("url('../fonts/bootstrap-icons.woff2')",`url('data:font/woff2;base64,${font.toString('base64')}')`);
+  result['assets/effects/lab.css']=`${labCss}\n${pickerCss}`;
+  return result;
 }
 function sectionTokens(markdown,title){const escaped=title.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),match=markdown.match(new RegExp('## '+escaped+'\\s*\\n[\\s\\S]*?```css\\s*([\\s\\S]*?)```'));return cssTokens(match?.[1] || '');}
 function themeEntry(id,name,light,dark){

@@ -58,6 +58,14 @@ apple — 产品 theater；dig — 能力详解；editorial — 叙事型 featur
 - Desktop：alternating split rows。
 - Tablet/mobile：一律 text 上、visual 下。
 
+## Content Guidance
+
+营销内容判断读取 [Marketing](../workflows/marketing.md)，单目标获客任务再按需读取 [Landing Page](../workflows/marketing/landing-page.md)；仅应用当前任务范围。
+
+每个区块说明真实机制或有事实支撑的收益，局部 CTA 按页面目标提供，不编造量化效果。
+
+下方骨架仅演示结构；其中的名称、客户 logo、数字、价格、承诺和占位链接均非已核实的产品事实或真实接入。交付时替换为有依据内容与有效目标，或省略可选示例。
+
 ## Implementation Skeleton
 
 ```html

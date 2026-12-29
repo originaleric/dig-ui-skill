@@ -2,6 +2,8 @@
 
 Dig Read is the short design inference an agent writes before selecting a layout, catalog, and blocks. It turns a user request into an executable UI context.
 
+For whole-page marketing work, first frame the goal through [Marketing](workflows/marketing.md); landing-page work also uses the [module](workflows/marketing/landing-page.md). Reuse existing context for local edits. Keep this format and the four dials; add a brief primary-action/evidence note only when useful.
+
 ## Format
 
 ```text
@@ -15,6 +17,8 @@ BRAND_EXPRESSIVENESS: <1-10>
 INTERACTION_ENERGY: <1-10>
 OPERATIONAL_CRITICALITY: <1-10>
 ```
+
+For a whole-page redesign, add one sentence after Dig Read when it helps guide the design. State what the user should notice first and which task it supports. For example, draw attention to failed jobs awaiting recovery in an operations dashboard or show a real product output in a marketing hero. Reuse this decision if the task context already establishes it.
 
 ## Dial Meanings
 
@@ -47,7 +51,7 @@ OPERATIONAL_CRITICALITY: <1-10>
 - Layout comes before catalog. Layout defines information structure; catalog defines visual language.
 - User-specified catalog wins. If unspecified, use the layout `default_catalog` and `recommended_catalogs`.
 - Use a brand catalog when the user names a brand, product, or established visual language. Use a palette catalog when the user asks for an overall color composition, mood, site palette, or color combination.
-- If the user names both a brand and a palette, choose one as the base catalog and treat the other as inspiration only.
+- If the user names both a Catalog and a Palette, record one base Catalog and an optional `palette`. Apply the dual-theme palette to the shared color roles and use the base Catalog for layout and component styling.
 - Blocks are selected after layout because they fill slots and repeated module needs.
 - Dials do not create a new style system. They tune spacing, density, state coverage, motion, and visual emphasis inside the chosen layout/catalog/block contract.
 - For execution surfaces, prefer `task_type: execution`; treat `runtime` as a legacy page type or future catalog/skin only when the user clearly means visual language.

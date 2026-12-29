@@ -1,6 +1,6 @@
 ---
 name: dig-ui
-description: Dig UI design system skill for product UI generation and review. Use when the user mentions dig-ui, dig-ui-skill, Dig UI, catalog/wise, catalog/dig, CSS token, layout recipe, block library, dashboard, runtime, marketing, docs, or frontend UI review. Read global-rules.md first, then local rules and local extensions when present.
+description: Dig UI design system skill for product UI generation and review. Use when the user mentions dig-ui, dig-ui-skill, Dig UI, catalog/wise, catalog/dig, CSS token, layout recipe, block library, dashboard, runtime, marketing, landing page, landing-page, 落地页, 着陆页, docs, or frontend UI review. Read global-rules.md first, then local rules and local extensions when present.
 ---
 
 # dig-ui
@@ -23,7 +23,13 @@ If the user explicitly says "no global rules", "skip global", or "do not use glo
 
 ## Workflow
 
+### Marketing And Landing Page Routing
+
+Before framing a whole marketing page, read [Marketing workflow](references/workflows/marketing.md). For landing page, landing-page, 落地页, 着陆页, or equivalent acquisition goals, also read [Landing Page](references/workflows/marketing/landing-page.md). Reuse context once; choose full or local scope by the actual request. A homepage called a landing page retains appropriate multiple entries. Legacy `page_type: marketing` alone does not route auth, 404, signed-in billing, or operational pages here. Other workflows remain applicable without duplicate intake. Catalog candidates and existing suitability boundaries remain unchanged.
+
 ### 1. Output Dig Read
+
+Before selecting assets, read the applicable [Review](references/workflows/review.md), [Redesign](references/workflows/redesign.md), [Execution](references/workflows/execution.md), or [Image Reference](references/workflows/image-reference.md) workflow. For review-only requests, deliver the review result. For an existing-page redesign, use Redesign to determine scope. For a local edit, start from the current layout, catalog, and blocks.
 
 For page generation or UI review, first read `references/dig-read.md`, then state:
 
@@ -39,11 +45,9 @@ Then provide four dials:
 - `INTERACTION_ENERGY`
 - `OPERATIONAL_CRITICALITY`
 
-If the task clearly matches review, redesign, execution, or image-reference work, also read the matching workflow in `references/workflows/`.
-
 ### 2. Choose Layout
 
-Read `references/layouts/README.md`, then the closest layout file. Layouts define information structure, slots, responsive order, and QA notes. They do not define brand color.
+When a layout must be selected, read `references/layouts/README.md`, then the closest layout file. Layouts define information structure, slots, responsive order, and QA notes. They do not define brand color.
 
 When `references/local/manifest.yaml` or `references/local/layouts/` exists, check whether a project-level layout applies first. Local layouts should use `extends` rather than silently copying official layouts.
 
@@ -67,13 +71,15 @@ Use brand catalogs when the user names a brand, product, or established visual l
 
 When using a built-in style catalog, read `references/catalogs/styles/README.md` before selecting the specific style. It routes by task, avoid boundary, and render archetype so a style is not chosen only for a similar color or headline mood.
 
-### 4. Choose Blocks
-
-When common components or product modules are involved, read `references/blocks/README.md` and relevant block files. Prefer block protocols over inventing repeated local structures.
-
 For “paper infographic”, `paper-infographic`, or “纸面图解”, select the built-in [Paper Infographic catalog](references/catalogs/styles/paper-infographic.md) and apply its complete light and dark rules. Each child style is independently selectable.
 
 For “Liquid Glass”, `liquid-glass`, or “液态玻璃”, select the top-level [Liquid Glass style](references/catalogs/styles/liquid-glass.md) for bottom navigation and floating toolbars. Requests for Apple brand or product presentation use the [Apple catalog](references/catalogs/media-consumer/apple.md).
+
+When both a Catalog and a Palette are selected, keep one base brand or style Catalog and apply the optional dual-theme `palette` override. Use `dig-ui-skill palette compose <catalog> <palette>` for CSS and semantic tokens. Apply them at the page scope using the [composition contract](references/color-palette-catalogs.md#catalog-and-palette-composition).
+
+### 4. Choose Blocks
+
+When common components or product modules are involved, read `references/blocks/README.md` and relevant block files. Prefer block protocols over inventing repeated local structures.
 
 Common blocks:
 
@@ -132,7 +138,7 @@ Keep legacy `page_type: runtime` only for compatibility with existing layouts an
 
 ## Independent Effects
 
-Compose `layout + one base catalog + blocks + effects`. Effects work independently of every brand/palette/style catalog; Shaders is a rendering provider, not a catalog type. Do not introduce catalog allowlists.
+Compose `layout + one base catalog + optional palette + blocks + effects`. Effects work independently of every brand/palette/style catalog; Shaders is a rendering provider, not a catalog type. Do not introduce catalog allowlists.
 
 For shader, animated background, material, dot-field or cursor-effect requests, read `references/effects/README.md`, `references/shared/effect-manifest.yaml` and the chosen recipe JSON. Bind semantic colors to the active theme and select by placement, density, interaction energy and operational criticality. Preserve business DOM, focus and scrolling; enforce reduced motion, static fallback and resource cleanup.
 

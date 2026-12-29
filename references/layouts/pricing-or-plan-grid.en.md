@@ -63,6 +63,14 @@ wise — 消费级 fintech 定价；apple — 高端产品发布；dig — B2B �
 - Tablet：2 列 + 第三卡换行居中。
 - Mobile：单列 stack，推荐卡仍可在首屏。
 
+## Content Guidance
+
+For marketing decisions, read [Marketing](../workflows/marketing.md); focused acquisition work also uses [Landing Page](../workflows/marketing/landing-page.md). Apply only the current task scope.
+
+Use marketing guidance for public pricing. Keep signed-in upgrades in the billing flow. Verify prices, limits, discounts, trial, cancellation and refund terms, and retain the action for each plan.
+
+The skeleton below is a structural demonstration. Names, customer logos, numbers, prices, promises, and placeholder links are not verified product facts or working integrations. Replace with sourced content and real destinations, or omit optional examples before delivery.
+
 ## Implementation Skeleton
 
 ```html

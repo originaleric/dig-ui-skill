@@ -26,11 +26,11 @@ slots:
   hero_visual:
     required: false
     role: supporting
-    description: 产品截图、mockup 或能力矩阵。
+    description: 可选产品截图、mockup 或能力矩阵；不用时省略整个节点。
   proof_strip:
     required: false
     role: summary
-    description: 客户 logo、指标或信任背书。
+    description: 有依据的客户 logo、指标或信任背书；缺少材料时省略。
   feature_grid:
     required: false
     role: supporting
@@ -40,7 +40,7 @@ slots:
 ## Applicable Scenarios
 
 - 产品官网首页、功能发布页首屏
-- 需要强 value prop + 双 CTA 的 landing
+- 需要明确 value prop 与主要动作的 landing；次 CTA 按需要提供
 - 品牌叙事 + 产品 mock 并重的入口页
 
 ## Avoid When
@@ -55,19 +55,29 @@ dig — 默认产品语言；editorial — 品牌叙事页；apple — 高端产
 
 ## Layout Rules
 
-- 桌面端 hero 区使用 asymmetric split：文案约 55%，视觉约 45%。
+- 存在直接子级 `hero_visual` slot 时，桌面端使用约 55% 文案 / 45% 视觉的 asymmetric split；省略该 slot 时使用全宽单列，不保留空视觉列或列间占位。
 - 主标题必须是首屏最大文字块，不允许装饰抢主导。
-- 主 CTA 与次 CTA 并排，主 CTA 在左或上（LTR 阅读习惯）。
-- proof strip 在 hero 下方，高度克制，不做第二 hero。
+- 主 CTA 在左或上（LTR 阅读习惯）；次 CTA 仅在有用时提供并保持从属。官网保留合理导航与多入口，不强制双 CTA。
+- 有真实依据时在 hero 下方放置克制的 proof strip；缺少材料时省略该可选 slot 及其占位，不做第二 hero。
 - feature grid 最多 4 列，每格单一信息点，不允许卡片套卡片。
 - 不允许把整个首屏做成一张大卡片。
 
 ## Responsive Rules
 
-- Desktop：topbar → hero split（headline + visual）→ proof strip → feature grid。
-- Tablet：topbar → headline → visual → proof → feature 2 列。
-- Mobile：topbar 简化；headline 全宽；CTA 全宽堆叠；visual 缩略；feature 单列。
+- Desktop：topbar → hero（有视觉时 headline + visual 双列，无视觉时 headline 全宽单列）→ 可选 proof strip → 可选 feature grid。
+- Tablet：topbar → headline 全宽 → visual（仅存在时）→ 可选 proof → 可选 feature；不保留空视觉行。
+- Mobile：topbar 简化；headline 全宽；CTA 全宽堆叠；visual 仅存在时缩略；可选 feature 单列。
 - 移动端主 CTA 最小高度 44px，不隐藏核心操作。
+
+## Content Guidance
+
+营销内容判断读取 [Marketing](../workflows/marketing.md)，单目标获客任务再按需读取 [Landing Page](../workflows/marketing/landing-page.md)；仅应用当前任务范围。
+
+此 recipe 负责首屏，不等同于整张落地页；组合其他区块时保持单 H1 与共享 shell，副标题和证明按需出现。
+
+下方骨架仅演示结构；其中的名称、客户 logo、数字、价格、承诺和占位链接均非已核实的产品事实或真实接入。交付时替换为有依据内容与有效目标，或省略可选示例。
+
+下方骨架展示有视觉情形。无视觉时省略整个直接子节点 `[data-slot="hero_visual"]`（包括空 aside），保留 `.dig-hero-grid` 与 `.dig-hero-copy`；不要只清空或视觉隐藏占位节点。slot 是否存在是布局分支的依据，无需额外 variant 标记；增删节点时同一 recipe 自动切换。两种情形均沿用窄容器堆叠规则。
 
 ## Implementation Skeleton
 
@@ -133,8 +143,12 @@ dig — 默认产品语言；editorial — 品牌叙事页；apple — 高端产
 
 ## Structural Notes
 
+现有 `.layout-marketing-hero` 根节点负责声明 `layout-viewport` inline-size 容器，无需外部查询 wrapper。900px / 600px 断点测量该根节点的内容区（不含 padding 与 border）；即使放在宽页面或同名外层容器内，也按当前实例的可用宽度响应。声明保留在根节点，使其成为被查询 grid 与 CTA 的祖先。宿主按正常布局分配横向空间（块级填满、已分配的 grid 轨道或 flex 空间），不依赖容器内文案撑出 shrink-to-fit 宽度。
+
 ```css
 .layout-marketing-hero {
+  container-type: inline-size;
+  container-name: layout-viewport;
   display: grid;
   gap: var(--dig-space-6);
   padding: var(--dig-space-4);
@@ -142,9 +156,13 @@ dig — 默认产品语言；editorial — 品牌叙事页；apple — 高端产
 
 .dig-hero-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(240px, 0.9fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--dig-grid-gutter);
   align-items: center;
+}
+
+.dig-hero-grid:has(> [data-slot="hero_visual"]) {
+  grid-template-columns: minmax(0, 1.1fr) minmax(240px, 0.9fr);
 }
 
 .dig-hero-copy {
@@ -196,8 +214,9 @@ dig — 默认产品语言；editorial — 品牌叙事页；apple — 高端产
 }
 
 @container layout-viewport (max-width: 900px) {
-  .dig-hero-grid {
-    grid-template-columns: 1fr;
+  .dig-hero-grid,
+  .dig-hero-grid:has(> [data-slot="hero_visual"]) {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .dig-feature-grid {
@@ -225,3 +244,9 @@ dig — 默认产品语言；editorial — 品牌叙事页；apple — 高端产
 - 切换 mono / editorial catalog 后层次是否仍清晰。
 - 移动端是否出现横向滚动。
 - feature 区是否像第二 hero（应避免）。
+
+- 在根节点内容区大于 900px 时分别检查原骨架和删除整个 `hero_visual` 节点后的骨架：前者保持图文双列，后者只有一条轨道且文案铺满可用 grid 宽度，右侧无空列。
+- 在同一实例中移除再插回视觉节点，不修改 class：布局应随 slot 存在性切换，CTA 顺序不变。
+- 在根节点内容区 900px 及以下检查两种情形：均为单列，仅存在的视觉排在文案后；根节点内容区 600px 及以下保持 CTA 堆叠并检查横向溢出。
+- 两种 slot 情形均检查 dark/light 与长短本地化文案；可选 proof/feature 的有无不应改变 hero 列数判断。
+- 直接使用 recipe 的 HTML/CSS，不加外部查询容器，在 375px / 600px 视口验证；再放入窄普通 wrapper、grid/flex 区域和更宽的同名外层容器，均由根节点自身测量。在同一实例中跨越内容区 900px / 600px 断点，并检查有/无视觉两种情形。
