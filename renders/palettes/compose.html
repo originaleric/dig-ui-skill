@@ -4,19 +4,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Preview a Catalog with your own colors.">
+  <meta name="description" content="Preview a Catalog with a built-in palette or your own colors.">
   <title>Catalog + Palette · Dig UI</title>
   <link rel="stylesheet" href="../../assets/color-picker.css">
   <link rel="stylesheet" href="../../assets/palettes/preview.css">
+  <link rel="stylesheet" href="../../assets/palettes/prompts.css">
+  <link rel="stylesheet" href="../../assets/render-controls.css">
   <style id="palette-override"></style>
   <script src="./library.js" defer></script>
   <script src="../../assets/palette-composition.js" defer></script>
+  <script src="../../assets/render-controls.js" defer></script>
+  <script src="../../assets/prompt-rules.js" defer></script>
+  <script src="../../assets/palettes/prompts.js" defer></script>
   <script src="../../assets/palettes/preview.js" defer></script>
 </head>
 <body data-palette-preview data-default-palette="draft" data-default-catalog="dig">
   <header class="page-header">
     <a class="brand" href="../index.html">Dig UI <span aria-hidden="true">/</span> Palette</a>
-    <button type="button" id="language" class="chrome-button" lang="en">English</button>
+    <div id="language"></div>
   </header>
   <main>
     <h1 id="page-title">Catalog + Palette</h1>
@@ -42,23 +47,40 @@
     <p id="palette-import-status" class="palette-status" role="status" hidden></p>
     <section id="sample" data-dig-theme="light" aria-labelledby="hero-title" tabindex="-1">
       <div class="sample-topbar" id="sample-topbar" data-slot="topbar">
-        <span>Dig UI</span>
+        <span id="showcase-wordmark">Dig UI</span>
         <div class="sample-links">
           <a id="catalog-link" hidden data-zh="查看 Catalog" data-en="View Catalog">查看 Catalog</a>
+          <nav id="showcase-nav" aria-label="Palette preview" hidden>
+            <button type="button" class="primary" id="showcase-download-css">Download CSS</button>
+            <a class="secondary" href="#palette-roles">Color roles</a>
+          </nav>
         </div>
       </div>
       <div class="hero" id="hero" data-layout="marketing-hero">
         <div class="hero-copy" data-slot="hero_headline">
           <div class="hero-message">
+            <p id="color-names"></p>
             <h2 id="hero-title" tabindex="-1"></h2>
             <p id="hero-description"></p>
           </div>
           <div class="hero-actions">
+            <p id="showcase-action-intro" hidden></p>
             <div class="actions">
               <a class="primary" id="hero-action" href="#palette-roles" data-zh="查看颜色角色" data-en="Explore color roles">查看颜色角色</a>
               <button type="button" class="secondary" id="download-css" data-zh="下载 CSS" data-en="Download CSS">下载 CSS</button>
             </div>
           </div>
+        </div>
+        <figure id="hero-visual" data-slot="hero_visual" hidden>
+          <img id="hero-image" width="1200" height="800" fetchpriority="high" alt="">
+          <div class="art-roles" aria-hidden="true">
+            <span style="background:var(--dig-bg)"></span><span style="background:var(--dig-text)"></span>
+            <span style="background:var(--dig-accent)"></span><span style="background:var(--dig-accent-2)"></span>
+          </div>
+        </figure>
+        <div id="showcase-approach" hidden>
+          <p id="showcase-approach-label"></p>
+          <ul id="showcase-disciplines"></ul>
         </div>
       </div>
       <section class="roles" id="palette-roles">

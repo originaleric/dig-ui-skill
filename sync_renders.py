@@ -1732,6 +1732,24 @@ def ensure_catalog_groups(registry):
     return registry
 
 CATALOG_DATA_BLOCK = re.compile(r'const catalogData = (\{.*?\});(?=\s*(?:function getCatalogItems|// Compute))', re.DOTALL)
+CATALOG_HUB_TOKENS = re.compile(
+    r"(/\* Dig Catalog tokens \*/\n)(.*?)(        /\* End Dig Catalog tokens \*/)", re.DOTALL
+)
+
+
+def render_catalog_hub_tokens(index_content, dig_markdown):
+    dark_tokens = parse_css_tokens(catalog_base_token_block(dig_markdown))
+    matches = list(CATALOG_HUB_TOKENS.finditer(index_content))
+    if len(matches) != 1:
+        raise ValueError("Expected exactly one Dig Catalog token block in renders/index.html")
+    block = matches[0]
+    roles = parse_css_tokens(block[2])
+    missing = roles.keys() - dark_tokens.keys()
+    if missing:
+        raise ValueError(f"Dig Catalog is missing homepage tokens: {', '.join(sorted(missing))}")
+    declarations = style_token_css({role: dark_tokens[role] for role in roles}, prefix="        ")
+    return f"{index_content[:block.start(2)]}{declarations}\n{index_content[block.end(2):]}"
+
 
 def parse_existing_catalog_data(index_content):
     match = CATALOG_DATA_BLOCK.search(index_content)
@@ -1768,7 +1786,7 @@ def merge_catalog_data(existing_registry, update_registry):
                 upsert_catalog_entry(merged[category], entry, use_items=False)
     return merged
 
-def render_catalog_registry(index_content, catalog_data, existing_registry, active_styles):
+def render_catalog_registry(index_content, catalog_data, existing_registry, active_styles, palette_aliases):
     registry_data = catalog_data
     if existing_registry is not None:
         registry_data = merge_catalog_data(existing_registry, catalog_data)
@@ -1776,6 +1794,11 @@ def render_catalog_registry(index_content, catalog_data, existing_registry, acti
             registry_data["styles"][list_name] = [
                 item for item in registry_data["styles"][list_name] if item["slug"] in active_styles
             ]
+
+    for list_name in ("items", "brands"):
+        registry_data["palettes"][list_name] = [
+            entry for entry in registry_data["palettes"][list_name] if entry["slug"] not in palette_aliases
+        ]
 
     # Keep registry output independent of filesystem iteration order.
     for group in registry_data.values():
@@ -1795,8 +1818,87 @@ def readable_palette_asset(path):
     with path.open("rb") as asset:
         return bool(asset.read(1))
 
+PALETTE_ALIASES = {}
+
+
+def validate_paired_themes(palettes):
+    # The same allowlist and contrast checks are applied to source, CLI and browser data.
+    validation_script = """
+        import './assets/palette-composition.js';
+        import { readFileSync } from 'node:fs';
+        const palettes = JSON.parse(readFileSync(0, 'utf8'));
+        for (const [id, entry] of Object.entries(palettes)) {
+          try {
+            entry.theme_tokens = DigUIPaletteComposition.validatePaletteThemes(entry.theme_tokens);
+          } catch (error) {
+            throw new Error(id + ': ' + error.message);
+          }
+        }
+        process.stdout.write(JSON.stringify(palettes));
+    """
+    validated = subprocess.run(
+        ["node", "--input-type=module", "-e", validation_script],
+        input=json.dumps(palettes), text=True, cwd=PROJECT_DIR, stdout=subprocess.PIPE, check=False,
+    )
+    if validated.returncode:
+        fail_catalog("Palette library theme validation failed")
+    return json.loads(validated.stdout)
+
+
 def build_palette_library(resolved_styles):
-    """Compile only the base Catalogs. Personal colors belong to the user."""
+    """Compile the two-mode palette sources and the Catalog choices for the preview."""
+    palettes = {}
+    for source in sorted((Path(CATALOG_DIR) / "palettes").glob("palette*.md")):
+        if not is_canonical_catalog_markdown(source.name):
+            continue
+        markdown = source.read_text(encoding="utf-8")
+        if source.stem in PALETTE_ALIASES:
+            fail_catalog(f"{source.name} has been merged into {PALETTE_ALIASES[source.stem]}")
+        dark_block = extract_fenced_code_block_from_section(markdown, "Dig UI Dark Tokens", "css")
+        if not dark_block:
+            if extract_fenced_code_block_from_section(markdown, "Palette Showcase", "yaml"):
+                fail_catalog(f"{source.name} defines a showcase without dark tokens")
+            continue
+        validate_palette_contract(markdown, "palettes", source.stem, source.name)
+        fields = parse_frontmatter_fields(markdown)
+        for key in ("name_zh", "name_en", "description_zh", "description_en"):
+            if not fields.get(key):
+                fail_catalog(f"{source.name} missing frontmatter {key}")
+        light_block = extract_fenced_code_block_from_section(markdown, "Dig UI CSS Tokens", "css")
+        showcase = extract_fenced_code_block_from_section(markdown, "Palette Showcase", "yaml")
+        display = parse_frontmatter_fields(f"---\n{showcase}\n---")
+        for key in ("title_zh", "title_en", "colors_zh", "colors_en", "alt_zh", "alt_en", "direction_zh", "direction_en"):
+            if not display.get(key):
+                fail_catalog(f"{source.name} showcase missing {key}")
+        if display.get("layout") not in (None, "immersive", "midnight", "court", "ember", "sage", "motion", "sky"):
+            fail_catalog(f"{source.name} showcase has an unsupported layout: {display['layout']}")
+        if display.get("layout") == "immersive":
+            for key in ("wordmark", "eyebrow", "approach", "disciplines", "action_intro", "action_label"):
+                if not display.get(key):
+                    fail_catalog(f"{source.name} immersive showcase missing {key}")
+        image = f"assets/palettes/{source.stem}.webp"
+        if display.get("image") != image or not readable_palette_asset(Path(PROJECT_DIR) / image):
+            fail_catalog(f"{source.name} requires an image at {image}")
+        palettes[source.stem] = {
+            "name": {lang: fields[f"name_{lang}"] for lang in ("zh", "en")},
+            "description": {lang: fields[f"description_{lang}"] for lang in ("zh", "en")},
+            "showcase": {**display, "image": "../../" + image},
+            "theme_tokens": {
+                "light": parse_style_declarations(light_block, "Dig UI CSS Tokens"),
+                "dark": parse_style_declarations(dark_block, "Dig UI Dark Tokens"),
+            },
+        }
+        anchors = parse_yaml_section_map(extract_fenced_code_block_from_section(markdown, "Palette Contract", "yaml"), "anchors")
+        for anchor, role in (("canvas", "bg"), ("ink", "text"), ("primary", "accent"), ("support", "accent-2")):
+            color = palettes[source.stem]["theme_tokens"]["light"].get(f"--dig-{role}", "")
+            if normalize_hex_color(anchors[anchor]) != color.upper():
+                fail_catalog(f"{source.name}: {anchor} must equal the light --dig-{role} token")
+    if not palettes and not PALETTE_PREVIEW_TEMPLATE.is_file():
+        return {}
+
+    if palettes:
+        palettes = validate_paired_themes(palettes)
+
     catalogs = {}
     catalog_dir = Path(CATALOG_DIR)
     categories = set(initial_catalog_data()) - {"palettes"}
@@ -1819,7 +1921,8 @@ def build_palette_library(resolved_styles):
             **data,
             "href": f"../{source.parent.name}/{source.stem}.html",
         }
-    return {"catalogs": catalogs}
+    aliases = {alias: target for alias, target in PALETTE_ALIASES.items() if target in palettes}
+    return {"palettes": palettes, "catalogs": catalogs, "aliases": aliases}
 
 
 PALETTE_PREVIEW_TEMPLATE = Path(PROJECT_DIR) / "assets/palettes/preview-template.html"
@@ -1829,8 +1932,16 @@ def render_palette_pages(library):
     serialized = json.dumps(library, ensure_ascii=False, separators=(",", ":"), sort_keys=True).replace("<", "\\u003c")
     outputs = {directory / "library.js": f"// Generated by sync_renders.py.\nglobalThis.DigUIPaletteLibrary = {serialized};\n"}
     template = Template(PALETTE_PREVIEW_TEMPLATE.read_text(encoding="utf-8"))
+    for slug, palette in library["palettes"].items():
+        outputs[directory / f"{slug}.html"] = template.substitute(
+            palette=slug, catalog="", title=html.escape(palette["name"]["zh"]),
+            description=escape_attr(palette["description"]["zh"]),
+        )
+    for alias, target in library["aliases"].items():
+        outputs[directory / f"{alias}.html"] = outputs[directory / f"{target}.html"]
     outputs[directory / "compose.html"] = template.substitute(
-        catalog="dig", title="Catalog + Palette", description="Preview a Catalog with your own colors.",
+        palette="draft",
+        catalog="dig", title="Catalog + Palette", description="Preview a Catalog with a built-in palette or your own colors.",
     )
     return outputs
 
@@ -1866,7 +1977,7 @@ def check_palette_artifacts():
 
     resolved = resolve_child_styles(Path(CATALOG_DIR), STYLE_SOURCE_DIR)
     library = build_palette_library(resolved)
-    if composer:
+    if library:
         for destination, content in render_palette_pages(library).items():
             if not destination.is_file() or destination.read_text(encoding="utf-8") != content:
                 fail_catalog(f"{destination.name} is stale. Run dig-ui-skill render all.")
@@ -1879,6 +1990,13 @@ def check_palette_artifacts():
             differing = sorted(slug for slug in hub_catalogs.keys() | library_catalogs.keys()
                                if hub_catalogs.get(slug) != library_catalogs.get(slug))
             fail_catalog(f"Palette composer and Catalog index differ for: {', '.join(differing)}. Run dig-ui-skill render all.")
+        indexed = {entry["slug"]: entry for entry in catalog_entries_for_group(hub["palettes"])}
+        if any(entry["slug"] in library["aliases"] for key in ("items", "brands")
+               for entry in hub["palettes"].get(key, [])):
+            fail_catalog("A merged palette is still listed in the Catalog index. Run dig-ui-skill render all.")
+        for slug, entry in library["palettes"].items():
+            if indexed.get(slug, {}).get("image") != entry["showcase"]["image"].replace("../../", "../", 1):
+                fail_catalog(f"{slug} is missing from the Catalog image registry. Run dig-ui-skill render all.")
         for slug, entry in library["catalogs"].items():
             relative = entry["href"].removeprefix("../").removesuffix(".html")
             for lang in ("en", "zh-CN"):
@@ -1888,7 +2006,10 @@ def check_palette_artifacts():
                     if any(entry[key] != value for key, value in localized.items()):
                         fail_catalog(f"Localized Catalog differs from the Palette library: {source.relative_to(CATALOG_DIR)}")
 
-    print(f"Palette render validation passed for {len(library['catalogs'])} Catalogs.")
+    if library and not library["palettes"]:
+        print(f"Palette render validation passed for {len(library['catalogs'])} Catalogs.")
+    else:
+        print(f"Palette render validation passed for {len(library.get('palettes', {}))} palettes.")
 
 
 def publish_render_outputs(outputs):
@@ -1919,7 +2040,9 @@ def publish_render_outputs(outputs):
 
 def render_catalogs(target_catalog=None, effects_output=None):
     target_slug = target_catalog.removesuffix(".md") if target_catalog else None
+    target_slug = PALETTE_ALIASES.get(target_slug, target_slug)
     resolved_styles = resolve_child_styles(Path(CATALOG_DIR), STYLE_SOURCE_DIR)
+    palette_library = build_palette_library(resolved_styles)
     validate_style_preview_sources(Path(CATALOG_DIR), Path(RENDER_DIR), resolved_styles)
     compiled = {
         path: content for path, (parent_slug, content) in resolved_styles.items()
@@ -1979,12 +2102,32 @@ def render_catalogs(target_catalog=None, effects_output=None):
 
     catalog_data = initial_catalog_data()
     outputs = dict(compiled)
-    if PALETTE_PREVIEW_TEMPLATE.is_file():
-        outputs.update(render_palette_pages(build_palette_library(resolved_styles)))
+    if palette_library:
+        outputs.update(render_palette_pages(palette_library))
+        for slug, palette in palette_library["palettes"].items():
+            tokens = palette["theme_tokens"]["light"]
+            entry = {
+                "slug": slug, "name": palette["name"]["en"],
+                "name_zh": palette["name"]["zh"], "name_en": palette["name"]["en"],
+                "accent": tokens["--dig-accent"], "bg": tokens["--dig-bg"],
+                "keywords_zh": description_to_sentences(palette["description"]["zh"]),
+                "keywords_en": description_to_sentences(palette["description"]["en"]),
+                "link": f"./palettes/{slug}.html",
+                "image": palette["showcase"]["image"].replace("../../", "../", 1),
+            }
+            layout = palette["showcase"].get("layout")
+            if layout in ("court", "ember", "sage", "motion", "sky"):
+                entry["slogan"] = palette["showcase"]["title_en"]
+            if layout in ("ember", "sage", "sky"):
+                entry["slogan_zh"] = palette["showcase"]["title_zh"]
+            catalog_data["palettes"]["items"].append(entry)
+            catalog_data["palettes"]["brands"].append(entry.copy())
 
     print(f"🔄 Starting compilation & synchronization of {len(render_inputs)} catalogs...")
 
     for rel_path, category_slug, brand_slug, md_content in render_inputs:
+        if category_slug == "palettes" and brand_slug in palette_library.get("palettes", {}):
+            continue
         # HTML preview path matching category hierarchy
         html_file = Path(RENDER_DIR) / (rel_path[:-3] + ".html")
         template = html_file
@@ -2382,6 +2525,45 @@ def render_catalogs(target_catalog=None, effects_output=None):
         )
         html_content = html_content.replace("</body></script>", "</body>")
 
+        catalog_prompt_init = ""
+        prompt_rules = '<script src="../../assets/prompt-rules.js" defer></script>'
+        if prompt_rules not in html_content:
+            html_content = html_content.replace("</head>", f"  {prompt_rules}\n  </head>", 1)
+        brand_prompt = category_slug not in {"styles", "palettes"}
+        if category_slug != "palettes":
+            prompt_assets = [
+                '<link rel="stylesheet" href="../../assets/style-prompts.css" />',
+                '<script src="../../assets/style-prompts.js" defer></script>',
+            ]
+            brand_script = '<script src="../../assets/brand-prompts.js" defer></script>'
+            if brand_prompt:
+                prompt_assets.append(brand_script)
+            else:
+                # A new Style preview may start from the Dig brand template.
+                html_content = html_content.replace(f"    {brand_script}\n", "")
+            for tag in prompt_assets:
+                if tag not in html_content:
+                    html_content = html_content.replace("</head>", f"  {tag}\n  </head>", 1)
+        if brand_prompt:
+            catalog_prompt_init = """
+        const originalColors = buildPaletteTokenCss();
+        globalThis.DigUIBrandPrompts({
+          slug: getPaletteSlug(),
+          copy: copyPaletteTokens,
+          hasEdits: () => buildPaletteTokenCss() !== originalColors
+        });"""
+        elif category_slug == "styles":
+            catalog_prompt_init = """
+        globalThis.DigUIStylePrompts({
+          slug: getStyleSlug(),
+          copy: copyPaletteTokens,
+          hasEdits: () => ['light', 'dark'].some(mode =>
+            Object.entries(styleLabOverrides[mode]).some(([key, value]) => value !== styleLabBaseTokens[mode][key]))
+        });"""
+        else:
+            catalog_prompt_init = """
+        globalThis.DigUIStandalonePalettePrompts(copyPaletteTokens);"""
+
         # Inject or replace standard Javascript block to include setLanguage and listener
         if "Interactive Language Switcher Controller" not in html_content:
             bilingual_js = """
@@ -2587,16 +2769,43 @@ def render_catalogs(target_catalog=None, effects_output=None):
           }
         }
 
-        async function copyPaletteTokens(text) {
+        // Token and Prompt share one clipboard per page. A superseded request
+        // returns null so its caller neither announces failure nor selects text.
+        let latestCopy = 0;
+        async function copyPaletteTokens(text, { isRelevant, allowFallback = true } = {}) {
+          const attempt = ++latestCopy;
+          let copied = false;
           if (navigator.clipboard && navigator.clipboard.writeText) {
             try {
               await navigator.clipboard.writeText(text);
-              return true;
+              copied = true;
             } catch (error) {
               console.warn('Palette clipboard copy failed', error);
             }
           }
-          return fallbackCopyText(text);
+          if (attempt !== latestCopy || (isRelevant && !isRelevant())) return null;
+          return copied || (allowFallback && fallbackCopyText(text));
+        }
+
+        function bindTokenCopy(button, readTokens) {
+          if (!button) return;
+          let feedbackTimer;
+          button.addEventListener('click', async () => {
+            const copied = await copyPaletteTokens(readTokens());
+            if (copied === null) return;
+
+            // Feedback belongs to this button. Only the language switcher writes the page preference.
+            window.clearTimeout(feedbackTimer);
+            const zh = root.lang.startsWith('zh');
+            button.dataset.copyState = copied ? 'success' : 'error';
+            button.textContent = copied
+              ? (zh ? '已复制' : 'Copied')
+              : (zh ? '复制不可用' : 'Copy unavailable');
+            feedbackTimer = window.setTimeout(() => {
+              delete button.dataset.copyState;
+              button.textContent = button.dataset[root.lang.startsWith('zh') ? 'zh' : 'en'];
+            }, 1200);
+          });
         }
 
         function buildPaletteTokenCss(tokens = paletteTrackedTokens) {
@@ -3103,26 +3312,14 @@ def render_catalogs(target_catalog=None, effects_output=None):
             input.addEventListener('input', () => setStyleLabRole(input.getAttribute('data-style-color'), input.value));
           });
           root.addEventListener('dig-ui-style-theme-change', updateStyleLabState);
-          const copyButton = lab.querySelector('[data-style-copy]');
-          if (copyButton) {
-            copyButton.addEventListener('click', async () => {
-              const mode = getStyleLabMode();
-              const sourceCss = mode === 'dark'
-                ? (lab.getAttribute('data-style-dark-token-block') || '')
-                : (lab.getAttribute('data-style-token-block') || '');
-              const tokens = { ...styleLabBaseTokens[mode], ...styleLabOverrides[mode] };
-              const copied = await copyPaletteTokens(buildStyleTokenCss(tokens, sourceCss));
-              const activeLang = localStorage.getItem('dig-ui-lang') || 'zh';
-              copyButton.dataset.copyState = copied ? 'success' : 'error';
-              copyButton.textContent = copied
-                ? (activeLang === 'zh' ? '已复制' : 'Copied')
-                : (activeLang === 'zh' ? '复制不可用' : 'Copy unavailable');
-              window.setTimeout(() => {
-                delete copyButton.dataset.copyState;
-                setLanguage(activeLang);
-              }, 1200);
-            });
-          }
+          bindTokenCopy(lab.querySelector('[data-style-copy]'), () => {
+            const mode = getStyleLabMode();
+            const sourceCss = mode === 'dark'
+              ? (lab.getAttribute('data-style-dark-token-block') || '')
+              : (lab.getAttribute('data-style-token-block') || '');
+            const tokens = { ...styleLabBaseTokens[mode], ...styleLabOverrides[mode] };
+            return buildStyleTokenCss(tokens, sourceCss);
+          });
           const exportButton = lab.querySelector('[data-style-export]');
           if (exportButton) {
             exportButton.addEventListener('click', () => {
@@ -3133,7 +3330,7 @@ def render_catalogs(target_catalog=None, effects_output=None):
               exportButton.textContent = activeLang === 'zh' ? '已导出' : 'Exported';
               window.setTimeout(() => {
                 delete exportButton.dataset.exportState;
-                setLanguage(activeLang);
+                exportButton.textContent = exportButton.dataset[root.lang.startsWith('zh') ? 'zh' : 'en'];
               }, 1200);
             });
           }
@@ -3170,22 +3367,7 @@ def render_catalogs(target_catalog=None, effects_output=None):
             });
           });
 
-          const copyButton = lab.querySelector('[data-palette-copy]');
-          if (copyButton) {
-            copyButton.addEventListener('click', async () => {
-              const tokenCss = buildPaletteTokenCss();
-              const copied = await copyPaletteTokens(tokenCss);
-              const activeLang = localStorage.getItem('dig-ui-lang') || 'zh';
-              copyButton.dataset.copyState = copied ? 'success' : 'error';
-              copyButton.textContent = copied
-                ? (activeLang === 'zh' ? '已复制' : 'Copied')
-                : (activeLang === 'zh' ? '复制不可用' : 'Copy unavailable');
-              window.setTimeout(() => {
-                delete copyButton.dataset.copyState;
-                setLanguage(activeLang);
-              }, 1200);
-            });
-          }
+          bindTokenCopy(lab.querySelector('[data-palette-copy]'), buildPaletteTokenCss);
 
           const exportButton = lab.querySelector('[data-palette-export]');
           if (exportButton) {
@@ -3197,7 +3379,7 @@ def render_catalogs(target_catalog=None, effects_output=None):
               exportButton.textContent = activeLang === 'zh' ? '已导出' : 'Exported';
               window.setTimeout(() => {
                 delete exportButton.dataset.exportState;
-                setLanguage(activeLang);
+                exportButton.textContent = exportButton.dataset[root.lang.startsWith('zh') ? 'zh' : 'en'];
               }, 1200);
             });
           }
@@ -3209,7 +3391,7 @@ def render_catalogs(target_catalog=None, effects_output=None):
         refreshTokenVisualizers();
         initPaletteLab();
         initStyleLab();
-        initStyleTheme();
+        initStyleTheme();""" + catalog_prompt_init + """
       });"""
             if "// Dynamic Token Visualizer" in html_content:
                 html_content = re.sub(
@@ -3228,6 +3410,20 @@ def render_catalogs(target_catalog=None, effects_output=None):
                 html_content = html_content.replace("<html ", '<html data-style-theme="dark" ', 1)
 
         source_attribute = ""
+        if category_slug == "palettes":
+            # Single-theme palettes use the Catalog renderer and its existing Palette Lab.
+            fields = parse_frontmatter_fields(md_content)
+            source_attribute = f' data-prompt-palette="{escape_attr(brand_slug)}"'
+            for lang in ("zh", "en"):
+                direction = fields.get(f"direction_{lang}")
+                if direction:
+                    source_attribute += f' data-direction-{lang}="{escape_attr(direction)}"'
+            for tag in (
+                '<link rel="stylesheet" href="../../assets/palettes/prompts.css" />',
+                '<script src="../../assets/palettes/prompts.js" defer></script>',
+            ):
+                if tag not in html_content:
+                    html_content = html_content.replace("</head>", f"  {tag}\n  </head>", 1)
         if category_slug == "styles":
             source_digest = sha256(md_content.encode("utf-8")).hexdigest()
             source_attribute = f' data-style-source-sha256="{source_digest}"'
@@ -3248,7 +3444,14 @@ def render_catalogs(target_catalog=None, effects_output=None):
         active_styles = {item.stem for item in (Path(CATALOG_DIR) / "styles").glob("*.md")
                          if item.is_file() and is_canonical_catalog_markdown(item.name)}
         active_styles.update(path.stem for path in compiled)
-        outputs[index_html_file] = render_catalog_registry(index_content, catalog_data, existing_registry, active_styles)
+        dig_markdown = next((markdown for _, category, slug, markdown in render_inputs
+                             if category == "other" and slug == "dig"), None)
+        # Older draft-only hubs contain the registry but no managed token block.
+        if dig_markdown is not None and (palette_library.get("palettes") or "Dig Catalog tokens" in index_content):
+            index_content = render_catalog_hub_tokens(index_content, dig_markdown)
+        outputs[index_html_file] = render_catalog_registry(
+            index_content, catalog_data, existing_registry, active_styles, palette_library.get("aliases", {}),
+        )
     if effects_output:
         outputs[Path(RENDER_DIR) / "effects" / "index.html"] = effects_output.read_text(encoding="utf-8")
     return outputs

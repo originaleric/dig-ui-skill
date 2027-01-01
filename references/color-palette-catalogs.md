@@ -56,6 +56,8 @@ Field ownership:
 - `token_contract` selects the required Dig token roles.
 - `slug` must match the file basename and use the stable numeric form `paletteNN`, with at least two digits such as `palette01`.
 
+For single-theme palettes, optional `direction_zh` and `direction_en` frontmatter fields supply design cues for **Use this design**. Omit either field to keep the standard prompt in that language without extra cues. For dual-theme covers, both directions are required inside `## Palette Showcase`.
+
 Validator tooling may temporarily infer `palette_v1` from `kind: color-palette-catalog` for legacy migration messages, but newly created palette catalogs must set `token_contract: palette_v1` explicitly.
 
 ## Palette Contract
@@ -307,13 +309,29 @@ contrast:
 
 Choose one base brand or style Catalog and one optional palette override. The Catalog owns layout compatibility, typography, geometry, shadows, and interaction. The palette supplies shared color roles for both light and dark themes. A palette can also be the base Catalog when color is the starting point.
 
-Open [Palette Composer](../renders/palettes/compose.html) to edit a draft derived from Dig’s two themes or import a personal Palette JSON. The [shared color roles](../assets/palette-composition.js) define the text, button, focus and control contrast checks. The generated library contains the base Catalogs. Personal assets stay separate.
+Open [Palette Composer](../renders/palettes/compose.html) to edit a draft derived from Dig’s two themes, choose a built-in dual-theme palette or import a personal Palette JSON. Each of the seven paired palettes also has a responsive showcase. Select **Edit palette** to adjust either theme and **Apply to preview** to validate the changes. The [shared color roles](../assets/palette-composition.js) define the text, button, focus and control contrast checks. The preview and CLI share a generated library of base Catalogs and built-in palettes. Personal assets stay separate.
 
-Download CSS and JSON together. The CSS targets the JSON’s `export_id`. Load the CSS after the Catalog and set `data-dig-palette` on the target region. The nearest `data-dig-theme` selects light or dark, with light as the default. Check custom surfaces that use Catalog-specific colors separately.
+The composer also works with the Dig Catalog alone. An empty set of dual-theme presets leaves the draft and personal import available.
+
+If a saved personal ID collides with a new preset, the browser keeps the original record and offers the personal version separately. Older Composer links prefer that personal version. Selecting a built-in in Composer adds `paletteSource=builtin` to the URL so the selection survives a reload. Direct preset pages still open the built-in by default.
+
+Download CSS and JSON together. The CSS targets the JSON’s `export_id`. For example, downloading the unchanged built-in `palette07` creates a personal copy scoped to `palette07.custompalette`. Load the CSS after the Catalog and set `data-dig-palette` on the target region. The nearest `data-dig-theme` selects light or dark, with light as the default. Check custom surfaces that use Catalog-specific colors separately.
 
 Import the file with `dig-ui-skill palette import <file>`. Use the returned ID for `dig-ui-skill palette compose <catalog> <id>` or pass it as the optional `palette` field alongside `catalog` in bridge requests. Composition requires complete `theme_tokens.light` and `theme_tokens.dark` maps. Single-mode assets retain standalone import and sync.
 
 Lookups prefer exact IDs, then unique case-insensitive matches. An identical import reuses the stored ID. A conflicting version receives a separate ID. Sync validates the staged files before replacing the installed copy.
+
+You can also compose a built-in directly.
+
+```bash
+dig-ui-skill palette compose dig palette07
+```
+
+The command returns the scope ID, validated `theme_tokens` and CSS. Load it after the base Catalog and set `data-dig-palette` to the returned ID. For example, this command uses `palette07`. Removing that attribute restores the base colors.
+
+`palette show <id>` emits the JSON to pair with the CSS from `palette compose <catalog> <id>`. Historical IDs that would be renamed on import export with a `.legacy-palette-<fingerprint>` suffix. The fingerprint uses the full historical ID and the normalized asset version, so different versions can be imported together. If a historical personal palette shares an ID with a built-in, use `palette compose dig personal:palette05`. The plain `palette05` composition still uses the built-in, while `palette show palette05` looks up the historical personal asset. Pass an absolute path to inspect the original JSON.
+
+Each built-in dual-theme source contains `## Dig UI CSS Tokens` for light mode, `## Dig UI Dark Tokens` for dark mode and `## Palette Showcase` for the cover and bilingual design prompt.
 
 ## Rules
 

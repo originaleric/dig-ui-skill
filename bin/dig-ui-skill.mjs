@@ -235,7 +235,7 @@ Palette actions:
                                      Import an exported custom palette into user config
   palette sync [target|--all]        Sync user palettes into installed skill local assets
   palette show <id-or-file>          Print an imported user palette JSON
-  palette compose <catalog> <id>     Apply a personal dual-theme palette
+  palette compose <catalog> <id>     Resolve an override (personal:<id> selects the user library)
 
 Style actions:
   style path                         Print the user local styles directory
@@ -286,7 +286,7 @@ Examples:
   npx dig-ui-skill palette import ~/Downloads/palette01.custompalette-20260710-120000.zip
   npx dig-ui-skill palette sync --all
   npx dig-ui-skill palette list
-  npx dig-ui-skill palette compose dig my-colors
+  npx dig-ui-skill palette compose dig palette07
   npx dig-ui-skill style import ~/Downloads/my-console-style.md
   npx dig-ui-skill style sync --all
   npx dig-ui-skill style list
@@ -1164,7 +1164,8 @@ function personalPaletteDocument(stored, { forExport = false } = {}) {
 }
 
 function isReservedPaletteId(id) {
-  return id === "draft";
+  const { palettes, aliases = {} } = globalThis.DigUIPaletteLibrary;
+  return id === "draft" || Object.hasOwn(palettes, id) || Object.hasOwn(aliases, id);
 }
 
 async function readPalettePayload(sourcePath) {
@@ -1192,6 +1193,7 @@ async function runPaletteImport(options) {
       source_file: path.resolve(sourcePath),
     },
   };
+  await import("../renders/palettes/library.js");
   const baseId = personalPaletteBaseId(payload, isReservedPaletteId, path.basename(sourcePath));
   const saved = await savePaletteAsset(baseId, importedPayload);
   console.log("Imported local palette");
@@ -1271,6 +1273,7 @@ async function runPaletteShow(options) {
     // Old IDs can themselves end in .json. Look up the exact ID before the filename alias.
     const stored = await readPersonalPalette(id) ?? (jsonFile ? await readPersonalPalette(id.slice(0, -5)) : null);
     if (!stored) throw new Error(`No personal palette found for "${reference}"`);
+    await import("../renders/palettes/library.js");
     content = personalPaletteDocument(stored, { forExport: true });
   }
   process.stdout.write(content);
@@ -1371,14 +1374,26 @@ async function resolvePaletteComposition(catalog, reference) {
   const personal = typeof reference === "string" && reference.startsWith(personalPalettePrefix);
   const id = personal ? reference.slice(personalPalettePrefix.length) : reference;
   if (typeof id !== "string" || !validId.test(id)) {
-    throw new Error("A palette override requires an imported dual-theme palette ID");
+    throw new Error("A palette override requires a built-in or imported palette ID");
   }
-  const stored = await readPersonalPalette(id);
-  if (!stored) throw new Error(`No composable palette found for "${reference}"`);
-  const payload = parsePersonalPalette(stored);
-  const scopeId = personalPaletteExportId(stored.id, payload, isReservedPaletteId);
-  if (!payload.theme_tokens) throw new Error(`Palette "${scopeId}" requires both light and dark theme tokens for composition`);
-  return globalThis.DigUIPaletteComposition.createPaletteOverride(scopeId, payload.theme_tokens);
+  await import("../renders/palettes/library.js");
+  const { palettes: builtIn, aliases = {} } = globalThis.DigUIPaletteLibrary;
+  const builtInId = Object.hasOwn(aliases, id) ? aliases[id] : id;
+  let themes;
+  let scopeId = id;
+  if (!personal && Object.hasOwn(builtIn, builtInId)) {
+    themes = builtIn[builtInId].theme_tokens;
+  } else {
+    const stored = await readPersonalPalette(id);
+    if (stored) {
+      const payload = parsePersonalPalette(stored);
+      scopeId = personalPaletteExportId(stored.id, payload, isReservedPaletteId);
+      if (!payload.theme_tokens) throw new Error(`Palette "${scopeId}" requires both light and dark theme tokens for composition`);
+      themes = payload.theme_tokens;
+    }
+  }
+  if (!themes) throw new Error(`No composable palette found for "${reference}"`);
+  return globalThis.DigUIPaletteComposition.createPaletteOverride(scopeId, themes);
 }
 
 async function runPaletteCommand(options) {

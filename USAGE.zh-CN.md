@@ -51,18 +51,92 @@
 
 ## 本地预览
 
-在 GitHub 上点击 HTML 链接可查看源码。要操作预览，请在仓库根目录运行下面的命令，再打开对应地址。
+在浏览器打开 `renders/index.html` 即可搜索设计、试色和复制 Prompt。GitHub 和 Grip 中的 HTML 链接只显示源码，请按你的安装方式打开本地文件。
+
+### 已通过 npm 安装
+
+用文件管理器打开所用工具的 Skill 目录，再打开里面的 `renders/index.html`。无需另外下载仓库。
+
+**Codex**　`~/.codex/skills/dig-ui`<br>
+**Cursor**　`~/.cursor/skills/dig-ui`<br>
+**Claude Code**　`~/.claude/skills/dig-ui`
+
+`~` 代表你的用户主目录。找不到新预览或 Prompt 时，请检查[安装和更新说明](./INSTALL.zh-CN.md#installation)。如果要体验尚未发布的功能，请使用仓库里的预览。
+
+### 已下载仓库
+
+打开仓库中的 `renders/index.html`。保留同级的 `assets/` 和 `renders/` 目录，确保图片和控件正常加载。
+
+### 选择和复制 Prompt
+
+在预览首页搜索名称，打开对应卡片，按目标展开一个选项，再点「复制 Prompt」。
+
+- **保留布局**　选「使用此品牌风格」「使用此风格」或「使用此配色」。其中「使用此配色」只改颜色。
+- **参考样张设计新页面**　选「使用此设计」，让 AI 参考样张的排版和构图。
+
+把 Prompt 粘贴到已启用 Dig UI 的项目对话中，补充需求。调色后请同时[附上导出文件](./README.zh-CN.md#lab-exports)。
+
+<a id="preview-composer" name="preview-composer"></a>
+
+### 试色与配色组合
+
+在预览首页点「Catalog ＋ Palette」，或打开 `renders/palettes/compose.html`。选择一套内置双主题配色即可使用 Prompt。「自定义配色」草稿用于从头试色。[默认系统蓝](#try-palette01)有单独的试色页。
+
+<a id="preview-extras" name="preview-extras"></a>
+
+### Effect Lab 和 Earth Atlas 演示
+
+要体验动效或工具栏折射，在上面的 Skill 目录或仓库根目录运行以下命令。保持终端开启，复制相应地址到浏览器。用完按 Ctrl+C 停止。
 
 ```bash
 python3 -m http.server 8000 --bind 127.0.0.1 --directory .
 ```
 
-```text
-http://127.0.0.1:8000/renders/
-http://127.0.0.1:8000/renders/palettes/compose.html
-http://127.0.0.1:8000/renders/effects/
-http://127.0.0.1:8000/assets/demos/liquid-glass/
-```
+- 预览首页　`http://127.0.0.1:8000/renders/`
+- Palette Composer　`http://127.0.0.1:8000/renders/palettes/compose.html`
+- Effect Lab　`http://127.0.0.1:8000/renders/effects/`
+- Earth Atlas　`http://127.0.0.1:8000/assets/demos/liquid-glass/`
+
+在 Earth Atlas 中选择照片背景，切换「工具栏折射」查看效果。要使用液态玻璃的 Prompt，请回到预览首页搜索「液态玻璃」。
+
+### 风格速查
+
+在[本地预览](#preview)中搜索下表的风格名称，打开对应页面即可复制 Prompt 或在 Style Lab 中试色。
+
+| 预览名称 | 适合的效果 |
+| :--- | :--- |
+| <a id="try-paper-infographic" name="try-paper-infographic"></a>**纸面图解** | 用方格纸和批注讲清注册流程。 |
+| <a id="try-liquid-glass" name="try-liquid-glass"></a>**液态玻璃** | 让半透明工具栏浮在照片上方。 |
+| <a id="try-monochrome" name="try-monochrome"></a>**单色** | 用黑白灰和字重区分信息层级。 |
+| <a id="try-cozy-arcade" name="try-cozy-arcade"></a>**软萌街机** | 用角色和奖励展示打卡进度。 |
+| <a id="try-brick-builder" name="try-brick-builder"></a>**积木搭建** | 把学习路径拆成可逐步搭建的模块。 |
+| <a id="try-hologram-moire" name="try-hologram-moire"></a>**珠光全息** | 用柔和的全息光纹点亮创作空间。 |
+| <a id="try-research-lab" name="try-research-lab"></a>**科研实验室** | 并排查看实验参数和结果。 |
+| <a id="try-archive-dotmatrix" name="try-archive-dotmatrix"></a>**档案点阵** | 用索引和批注整理个人知识库。 |
+| <a id="try-quant-signal-console" name="try-quant-signal-console"></a>**量化信号控制台** | 用紧凑的图表追踪实时变化。 |
+| <a id="try-business-editorial" name="try-business-editorial"></a>**商业编辑** | 用编辑式排版呈现市场分析。 |
+| <a id="try-torn-editorial-collage" name="try-torn-editorial-collage"></a>**手撕编辑拼贴** | 用撕纸拼贴制作活动海报。 |
+| <a id="try-midcentury-noir" name="try-midcentury-noir"></a>**中世纪黑色现代主义** | 用明暗对比突出产品故事。 |
+| <a id="try-concept-minimal" name="try-concept-minimal"></a>**概念极简** | 用一幅主图和留白突出产品卖点。 |
+| <a id="try-semantic-translation" name="try-semantic-translation"></a>**语义转译** | 用交互场景解释抽象概念。 |
+| <a id="try-cyberpunk-neon" name="try-cyberpunk-neon"></a>**赛博霓虹** | 用霓虹灯光营造新品发布氛围。 |
+| <a id="try-strategy-report" name="try-strategy-report"></a>**战略报告** | 把目标、进度和决策整理成报告。 |
+| <a id="try-cel-sci-fi" name="try-cel-sci-fi"></a>**复古科幻动画** | 用复古科幻插画介绍开发工具。 |
+
+### 配色速查
+
+在[本地预览](#preview)中搜索配色名称。除默认系统蓝外，其余七套配色也可以在 [Palette Composer](#preview-composer) 中搭配品牌或风格使用。
+
+| 预览名称 | 适合的效果 |
+| :--- | :--- |
+| <a id="try-palette01" name="try-palette01"></a>**默认系统蓝** | 用蓝色标记工作台的主要操作。 |
+| <a id="try-palette02" name="try-palette02"></a>**电光冰川** | 用深蓝和冰川青衬托橙色高光。 |
+| <a id="try-palette03" name="try-palette03"></a>**午夜霓虹** | 用钴蓝和洋红突出深色背景上的设备。 |
+| <a id="try-palette04" name="try-palette04"></a>**炭墨焰火** | 用焰火橙表现深色画面中的运动轨迹。 |
+| <a id="try-palette05" name="try-palette05"></a>**鼠尾草与柠檬** | 用亚麻白和鼠尾草灰铺底，以柠檬黄点缀。 |
+| <a id="try-palette06" name="try-palette06"></a>**蓝调疾影** | 用蓝紫色和亮橙色表现速度。 |
+| <a id="try-palette07" name="try-palette07"></a>**天青落日** | 用天青蓝和云白衬托珊瑚色主体。 |
+| <a id="try-palette08" name="try-palette08"></a>**炭墨余焰** | 用暖橙色轮廓光和青蓝色背景突出产品细节。 |
 
 <a id="marketing-landing-page" name="marketing-landing-page"></a>
 
@@ -248,7 +322,7 @@ npx dig-ui-skill palette sync --all
 
 以角色为中心的任务、奖励和轻量移动交互，可以选**软萌街机（Cozy Arcade）**。玩法教学、规则图解和短说明，可以选它的子风格**纸面图解（Paper Infographic）**。纸面图解保留暖墨描边、药丸控件和短硬阴影，并用方格稿纸和批注组织信息，适合游戏规则手册、新手指引和普通产品的流程说明。[软萌街机定义](./references/catalogs/styles/cozy-arcade.md) · [纸面图解定义](./references/catalogs/styles/paper-infographic.md)
 
-说「用 paper infographic 效果」或「用纸面图解风格」，或直接指定 `paper-infographic`，即可选中纸面图解。父子风格都能独立选用、预览、调参和导出。导出保存所选风格当时的完整亮暗主题。[软萌街机 Style Lab](./renders/styles/cozy-arcade.html) · [纸面图解 Style Lab](./renders/styles/paper-infographic.html)
+说「用 paper infographic 效果」或「用纸面图解风格」，或直接指定 `paper-infographic`，即可选中纸面图解。父子风格都能独立选用、预览、调参和导出。导出保存所选风格当时的完整亮暗主题。[软萌街机使用说明](#try-cozy-arcade) · [纸面图解使用说明](#try-paper-infographic)
 
 Style catalog 的 source of truth 仍是 Markdown：
 
@@ -286,7 +360,7 @@ npx dig-ui-skill style sync --all
 
 ## 组合 Catalog 和 Palette
 
-打开[配色组合预览](./renders/palettes/compose.html)，选择基础 Catalog。选择「Catalog 原色」查看原有主题，或选择「自定义配色」，从 Dig 的浅深主题草稿开始。点击「编辑配色」，分别调整两种主题的颜色，再点击「应用到预览」检查对比度。切换 Catalog 可以比较同一配色在不同字体和组件上的效果。
+打开[配色组合预览](#preview-composer)，选择基础 Catalog。选择「Catalog 原色」查看原有主题，或选择「自定义配色」，从 Dig 的浅深主题草稿开始。点击「编辑配色」，分别调整两种主题的颜色，再点击「应用到预览」检查对比度。切换 Catalog 可以比较同一配色在不同字体和组件上的效果。
 
 下载 CSS 和 Palette JSON。将 CSS 放在基础 Catalog 样式之后，在目标区域设置 `data-dig-palette`，值取 JSON 的 `export_id`。最近的 `data-dig-theme="light"` 或 `data-dig-theme="dark"` 决定主题。用「导入 Palette JSON」把双主题文件保存到浏览器的个人配色库。
 

@@ -3,6 +3,8 @@ slug: palette01
 name: System Blue
 name_zh: 默认系统蓝
 name_en: System Blue
+direction_zh: 让用户一眼看清当前任务和主要操作。用画布色承托内容，主色突出关键按钮，辅助色标记信息。用留白和弱分隔线组织主次区域，窄屏先展示主要任务。
+direction_en: Lead with the current task and primary action. Use the canvas role for the background, primary for key actions and support for information. Separate secondary details with space and subtle dividers. Show the main task first on narrow screens.
 kind: color-palette-catalog
 category: palettes
 token_contract: palette_v1
@@ -57,6 +59,7 @@ candidates:
       strong: "#4f6f59"
 derived_roles:
   surface: "#ffffff"
+  card_border: "#d8dbe0"
   muted: "#4b5563"
   focus: "#0071e3"
   disabled: "rgba(0, 0, 0, 0.32)"
@@ -69,6 +72,9 @@ site_roles:
   cta_background: "{anchors.primary}"
   cta_text: "#ffffff"
   card_background: "derived_roles.surface"
+  card_border: "derived_roles.card_border"
+  divider: "derived_roles.card_border"
+  pill_button_border: "derived_roles.card_border"
   card_text: "{anchors.ink}"
   link: "{anchors.primary}"
   illustration_highlight: "{anchors.support}"
@@ -97,7 +103,8 @@ notes:
 - `primary` is the main action color: buttons, active states, links, focus affordances.
 - `support` is a secondary information blue used for secondary emphasis, badges, illustration details, and non-primary highlights.
 - `surface` remains white so content panels feel crisp against the canvas.
-- Borders intentionally follow the current Dig light-mode contract: default border is `rgba(0, 0, 0, 0.56)`, strong border is `rgba(0, 0, 0, 0.75)`, and grid line follows the default border.
+- Cards, panels, dividers and default pill button outlines share `--dig-border` (#d8dbe0). Both `--dig-card-border` and `--dig-grid-line` reference this color.
+- Use `--dig-field-border` for input and value fields. Keep hover, selection and focus indicators distinct.
 
 ## Manual Scale Stops
 
@@ -132,9 +139,11 @@ These stops are curated for semantic use, not a generated 12-step scale. Use the
 --dig-accent-strong: #006EDB;
 --dig-accent-2: #4fb3ff;
 --dig-accent-2-strong: #2697eb;
---dig-border: rgba(0, 0, 0, 0.56);
+--dig-border: #d8dbe0;
+--dig-card-border: var(--dig-border);
+--dig-field-border: rgba(0, 0, 0, 0.56);
 --dig-border-strong: rgba(0, 0, 0, 0.75);
---dig-grid-line: rgba(0, 0, 0, 0.56);
+--dig-grid-line: var(--dig-border);
 --dig-control-bg: rgb(250, 250, 252);
 --dig-control-bg-hover: rgb(245, 245, 247);
 --dig-blue-1: #f5fbff;

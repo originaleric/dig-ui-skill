@@ -40,14 +40,19 @@ If the user explicitly says "no global rules", "skip global", or "do not use glo
 - Global rules define theme behavior only; they do not provide cross-catalog color values. `dark` / `light` tokens must be derived from the selected catalog's brand colors, background, surface, and text relationships.
 - Do not use the `dig` catalog's pure-black `Dark Dig` background (`#000000` / `#080a0d`) or `Light Dig` canvas (`#f7f7f7`) as the default or fallback background for other catalogs. Use those values only when the selected catalog is explicitly `dig`.
 - Light mode must at least cover `--dig-bg`, `--dig-bg-soft`, `--dig-surface`, `--dig-surface-strong`, `--dig-surface-elevated`, `--dig-text`, `--dig-text-muted`, `--dig-text-soft`, `--dig-border`, `--dig-grid-line`, `--dig-control-bg`, and `--dig-control-bg-hover`.
-- Theme switching should use a `dark` / `light` segmented pill. The active item uses `--dig-accent`; inactive items use muted text and transparent backgrounds.
+- Product theme switches use a segmented pill with `--dig-accent` for the active item. In preview toolbars, keep theme selection independent of the sample palette. Use a neutral near-white fill with dark text or icons for the selection and muted text on transparent backgrounds for inactive items.
 - Match a separate active indicator to the selected button's visible bounds and corner radius. Share the button's size and radius values or derive the indicator from the button's geometry. Verify full edge coverage in both modes after the transition settles.
-- Theme controls must stay visually quieter than the primary CTA and should be smaller than primary buttons.
+- Keep theme controls visually quieter than the primary CTA with smaller type or icons at the same control height.
 
 ## Buttons / Form Controls
 
 - Primary buttons, secondary buttons, form inputs, select triggers, and select options default to pill geometry: `border-radius: var(--dig-radius-pill)`.
-- Buttons must keep a minimum touch height of `44px`; hover and focus states must not change height, padding, or radius.
+- Use a default height of `36px` for desktop pointer buttons, including primary, toolbar, theme and language controls. Keep mobile and touch targets at least `44px` high. Hover and focus preserve dimensions, padding and radius.
+- Give text buttons `12–14px` horizontal padding. Use `14px` type at weight `500` for regular actions and `600` for primary actions. Use `13px` for toolbar and theme buttons and `12px` for language switches. Primary toolbar actions retain weight `600`.
+- Non-interactive tags and badges use `24px` height and `12px` type. Single-line inputs, selects and combobox triggers independently keep `44px` height and `14px` type. Allow extra height for wrapping labels.
+- Ordinary pill outlines use the current palette's `--dig-border` at rest. Reserve `--dig-border-strong` for hover and selection. Preserve semantic colors for filled primary actions, keyboard focus and errors.
+- For text inputs, textareas, selects and combobox triggers, prefer a single border on focus by default. Change only the existing border color to `--dig-focus` or, if unavailable, `--dig-accent`. Users who prefer a double border or an additional focus ring can override this default in `references/global-rules.local.md`. Keep pointer and keyboard focus clearly visible without changing control dimensions or shifting the layout. Preserve visible keyboard focus for buttons, links, radios and checkboxes.
+- Vertically center adjacent buttons against the input or select itself on each wrapped row. Exclude labels and helper text from the alignment box. A 36px desktop button has 4px of space above and below within a 44px control row. Equal-height touch controls need no offset.
 - Form controls, selects, and control bars must use `--dig-control-bg` / `--dig-control-bg-hover`, not fixed dark rgba values.
 
 ## Layout / Components Consistency
@@ -136,7 +141,7 @@ rules:
   - id: theme-mode
     summary: Dark/light modes switch token/theme values without hard-coded colors
   - id: pill-buttons
-    summary: Primary/secondary buttons and form controls default to pill radius, min-height 44px
+    summary: Desktop pill buttons 36px, touch targets at least 44px, single-line fields and selects 44px, badges 24px
     validate:
       buttonPillRadius: true
   - id: consistency

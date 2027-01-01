@@ -20,9 +20,11 @@
         --dig-accent-strong: #006EDB;
         --dig-accent-2: #4fb3ff;
         --dig-accent-2-strong: #2697eb;
-        --dig-border: rgba(0, 0, 0, 0.56);
+        --dig-border: #d8dbe0;
+        --dig-card-border: var(--dig-border);
+        --dig-field-border: rgba(0, 0, 0, 0.56);
         --dig-border-strong: rgba(0, 0, 0, 0.75);
-        --dig-grid-line: rgba(0, 0, 0, 0.56);
+        --dig-grid-line: var(--dig-border);
         --dig-control-bg: rgb(250, 250, 252);
         --dig-control-bg-hover: rgb(245, 245, 247);
         --dig-blue-1: #f5fbff;
@@ -67,8 +69,11 @@
         opacity: 0.62;
       }
     </style>
+    <link rel="stylesheet" href="../../assets/palettes/prompts.css" />
+    <script src="../../assets/palettes/prompts.js" defer></script>
+    <script src="../../assets/prompt-rules.js" defer></script>
   </head>
-  <body data-render-archetype="site-palette-showcase" data-render-canvas="" data-style-theme-default="">
+  <body data-render-archetype="site-palette-showcase" data-render-canvas="" data-style-theme-default="" data-prompt-palette="palette01" data-direction-zh="让用户一眼看清当前任务和主要操作。用画布色承托内容，主色突出关键按钮，辅助色标记信息。用留白和弱分隔线组织主次区域，窄屏先展示主要任务。" data-direction-en="Lead with the current task and primary action. Use the canvas role for the background, primary for key actions and support for information. Separate secondary details with space and subtle dividers. Show the main task first on narrow screens.">
     <!-- Preview Control Dock -->
     <div class="preview-control-dock">
       <div class="theme-switch-capsule" data-theme-switcher hidden role="group" aria-label="Theme">
@@ -474,16 +479,43 @@
           }
         }
 
-        async function copyPaletteTokens(text) {
+        // Token and Prompt share one clipboard per page. A superseded request
+        // returns null so its caller neither announces failure nor selects text.
+        let latestCopy = 0;
+        async function copyPaletteTokens(text, { isRelevant, allowFallback = true } = {}) {
+          const attempt = ++latestCopy;
+          let copied = false;
           if (navigator.clipboard && navigator.clipboard.writeText) {
             try {
               await navigator.clipboard.writeText(text);
-              return true;
+              copied = true;
             } catch (error) {
               console.warn('Palette clipboard copy failed', error);
             }
           }
-          return fallbackCopyText(text);
+          if (attempt !== latestCopy || (isRelevant && !isRelevant())) return null;
+          return copied || (allowFallback && fallbackCopyText(text));
+        }
+
+        function bindTokenCopy(button, readTokens) {
+          if (!button) return;
+          let feedbackTimer;
+          button.addEventListener('click', async () => {
+            const copied = await copyPaletteTokens(readTokens());
+            if (copied === null) return;
+
+            // Feedback belongs to this button. Only the language switcher writes the page preference.
+            window.clearTimeout(feedbackTimer);
+            const zh = root.lang.startsWith('zh');
+            button.dataset.copyState = copied ? 'success' : 'error';
+            button.textContent = copied
+              ? (zh ? '已复制' : 'Copied')
+              : (zh ? '复制不可用' : 'Copy unavailable');
+            feedbackTimer = window.setTimeout(() => {
+              delete button.dataset.copyState;
+              button.textContent = button.dataset[root.lang.startsWith('zh') ? 'zh' : 'en'];
+            }, 1200);
+          });
         }
 
         function buildPaletteTokenCss(tokens = paletteTrackedTokens) {
@@ -990,26 +1022,14 @@
             input.addEventListener('input', () => setStyleLabRole(input.getAttribute('data-style-color'), input.value));
           });
           root.addEventListener('dig-ui-style-theme-change', updateStyleLabState);
-          const copyButton = lab.querySelector('[data-style-copy]');
-          if (copyButton) {
-            copyButton.addEventListener('click', async () => {
-              const mode = getStyleLabMode();
-              const sourceCss = mode === 'dark'
-                ? (lab.getAttribute('data-style-dark-token-block') || '')
-                : (lab.getAttribute('data-style-token-block') || '');
-              const tokens = { ...styleLabBaseTokens[mode], ...styleLabOverrides[mode] };
-              const copied = await copyPaletteTokens(buildStyleTokenCss(tokens, sourceCss));
-              const activeLang = localStorage.getItem('dig-ui-lang') || 'zh';
-              copyButton.dataset.copyState = copied ? 'success' : 'error';
-              copyButton.textContent = copied
-                ? (activeLang === 'zh' ? '已复制' : 'Copied')
-                : (activeLang === 'zh' ? '复制不可用' : 'Copy unavailable');
-              window.setTimeout(() => {
-                delete copyButton.dataset.copyState;
-                setLanguage(activeLang);
-              }, 1200);
-            });
-          }
+          bindTokenCopy(lab.querySelector('[data-style-copy]'), () => {
+            const mode = getStyleLabMode();
+            const sourceCss = mode === 'dark'
+              ? (lab.getAttribute('data-style-dark-token-block') || '')
+              : (lab.getAttribute('data-style-token-block') || '');
+            const tokens = { ...styleLabBaseTokens[mode], ...styleLabOverrides[mode] };
+            return buildStyleTokenCss(tokens, sourceCss);
+          });
           const exportButton = lab.querySelector('[data-style-export]');
           if (exportButton) {
             exportButton.addEventListener('click', () => {
@@ -1020,7 +1040,7 @@
               exportButton.textContent = activeLang === 'zh' ? '已导出' : 'Exported';
               window.setTimeout(() => {
                 delete exportButton.dataset.exportState;
-                setLanguage(activeLang);
+                exportButton.textContent = exportButton.dataset[root.lang.startsWith('zh') ? 'zh' : 'en'];
               }, 1200);
             });
           }
@@ -1057,22 +1077,7 @@
             });
           });
 
-          const copyButton = lab.querySelector('[data-palette-copy]');
-          if (copyButton) {
-            copyButton.addEventListener('click', async () => {
-              const tokenCss = buildPaletteTokenCss();
-              const copied = await copyPaletteTokens(tokenCss);
-              const activeLang = localStorage.getItem('dig-ui-lang') || 'zh';
-              copyButton.dataset.copyState = copied ? 'success' : 'error';
-              copyButton.textContent = copied
-                ? (activeLang === 'zh' ? '已复制' : 'Copied')
-                : (activeLang === 'zh' ? '复制不可用' : 'Copy unavailable');
-              window.setTimeout(() => {
-                delete copyButton.dataset.copyState;
-                setLanguage(activeLang);
-              }, 1200);
-            });
-          }
+          bindTokenCopy(lab.querySelector('[data-palette-copy]'), buildPaletteTokenCss);
 
           const exportButton = lab.querySelector('[data-palette-export]');
           if (exportButton) {
@@ -1084,7 +1089,7 @@
               exportButton.textContent = activeLang === 'zh' ? '已导出' : 'Exported';
               window.setTimeout(() => {
                 delete exportButton.dataset.exportState;
-                setLanguage(activeLang);
+                exportButton.textContent = exportButton.dataset[root.lang.startsWith('zh') ? 'zh' : 'en'];
               }, 1200);
             });
           }
@@ -1097,6 +1102,7 @@
         initPaletteLab();
         initStyleLab();
         initStyleTheme();
+        globalThis.DigUIStandalonePalettePrompts(copyPaletteTokens);
       });
     </script>
   </body>

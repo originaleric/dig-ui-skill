@@ -42,10 +42,20 @@
       color: var(--text);
     }
 
+    .stage {
+      position: relative;
+      overflow: hidden;
+      width: min(100%, 1800px);
+      aspect-ratio: 9 / 5;
+    }
+
     .hero {
+      position: absolute;
+      inset: 0;
+      transform-origin: top left;
+      border-radius: 36px;
       width: 1800px;
       height: 1000px;
-      position: relative;
       overflow: hidden;
       background:
         linear-gradient(rgba(255, 255, 255, 0.032) 1px, transparent 1px),
@@ -72,7 +82,7 @@
     }
 
     .panel-head {
-      height: 70px;
+      height: 78px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -90,8 +100,8 @@
     }
 
     .brand-mark {
-      width: 34px;
-      height: 34px;
+      width: 40px;
+      height: 40px;
       border-radius: 11px;
       background: #ffffff;
       display: grid;
@@ -100,8 +110,8 @@
     }
 
     .brand-mark img {
-      width: 23px;
-      height: 23px;
+      width: 40px;
+      height: 40px;
       object-fit: contain;
     }
 
@@ -113,7 +123,7 @@
     .eyebrow {
       color: var(--blue-soft);
       font-family: var(--font-mono);
-      font-size: 13px;
+      font-size: 15px;
       font-weight: 700;
       text-transform: uppercase;
     }
@@ -152,7 +162,7 @@
 
     .intro-body {
       min-height: 0;
-      padding: 30px 34px 20px;
+      padding: 28px 30px;
       display: flex;
       flex-direction: column;
       gap: 22px;
@@ -160,10 +170,10 @@
 
     .title {
       margin: 0;
-      font-size: 52px;
+      font-size: 50px;
       line-height: 1.02;
-      letter-spacing: 0;
-      font-weight: 820;
+      letter-spacing: -.042em;
+      font-weight: 800;
     }
 
     .lead {
@@ -185,8 +195,8 @@
 
     .prompt code {
       color: #d8e7f7;
-      font-size: 16px;
-      line-height: 1.5;
+      font-size: 18px;
+      line-height: 1.45;
       white-space: normal;
     }
 
@@ -202,7 +212,7 @@
       gap: 12px;
       color: var(--muted);
       font-family: var(--font-mono);
-      font-size: 11px;
+      font-size: 13px;
     }
 
     .track {
@@ -220,35 +230,37 @@
 
     .stats {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(3, 1fr);
       border-top: 1px solid var(--border);
     }
 
     .stat {
-      padding: 18px 26px;
+      padding: 23px 20px;
+      text-align: center;
       border-right: 1px solid var(--border);
     }
 
-    .stat:nth-child(2n) {
+    .stat:last-child {
       border-right: 0;
     }
 
     .stat strong {
       display: block;
-      font-size: 32px;
+      font-size: 42px;
+      font-variant-numeric: tabular-nums;
       line-height: 1;
       margin-bottom: 8px;
     }
 
     .stat span {
       color: var(--muted);
-      font-size: 14px;
+      font-size: 16px;
     }
 
     .map {
       padding: 30px;
       display: grid;
-      grid-template-rows: auto 1fr auto;
+      grid-template-rows: auto minmax(0, 1fr) auto;
       gap: 20px;
     }
 
@@ -261,8 +273,9 @@
 
     .map-title h2 {
       margin: 0;
-      font-size: 28px;
-      letter-spacing: 0;
+      font-size: 30px;
+      line-height: 1.12;
+      letter-spacing: -.025em;
     }
 
     .system-map {
@@ -327,15 +340,15 @@
 
     .lane-card h3 {
       margin: 0 0 7px;
-      font-size: 19px;
-      letter-spacing: 0;
+      font-size: 24px;
+      letter-spacing: -.02em;
     }
 
-    .lane-card p {
+    .lane-card p, .mini p {
       margin: 0;
       color: var(--muted);
       line-height: 1.45;
-      font-size: 14px;
+      font-size: 17px;
     }
 
     .branch-grid {
@@ -353,7 +366,7 @@
 
     .mini h4 {
       margin: 0 0 8px;
-      font-size: 16px;
+      font-size: 23px;
     }
 
     .swatches {
@@ -392,7 +405,7 @@
 
     .foundation-item span {
       color: var(--muted);
-      font-size: 12px;
+      font-size: 14px;
       line-height: 1.35;
     }
 
@@ -510,8 +523,11 @@
 
     .step-list {
       display: grid;
-      padding: 15px;
-      gap: 12px;
+      height: calc(100% - 50px);
+      grid-template-rows: repeat(4, 1fr);
+      align-items: center;
+      padding: 18px 15px;
+      gap: 21px;
     }
 
     .step {
@@ -537,21 +553,23 @@
     .step strong {
       display: block;
       margin-bottom: 5px;
-      font-size: 14px;
+      font-size: 16px;
     }
 
-    .step span {
+    .step div span {
       color: var(--muted);
-      font-size: 12px;
+      font-size: 14px;
       line-height: 1.4;
     }
 
     .log-lines {
-      padding: 16px;
+      height: calc(100% - 50px);
+      align-content: space-evenly;
+      padding: 0 16px;
       display: grid;
-      gap: 10px;
+      gap: 17px;
       font-family: var(--font-mono);
-      font-size: 12px;
+      font-size: 14px;
       color: #c6d1dc;
     }
 
@@ -579,56 +597,87 @@
       position: absolute;
       left: 72px;
       right: 72px;
-      bottom: 42px;
+      bottom: 15px;
       height: 42px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       color: var(--muted);
-      font-size: 13px;
+      font-size: 15px;
       font-family: var(--font-mono);
     }
+    .title, .map-title h2 { margin-top: 10px; }
+    .stat:nth-child(2) strong, .count { color: var(--blue-soft); }
+    .count { font-size: 1.2em; margin-right: 8px; letter-spacing: -.04em; }
+    .prompt-top { display: flex; align-items: center; justify-content: space-between; }
+    .prompt-top .pill { min-height: 30px; gap: 7px; font: 600 14px/1 var(--font-sans); }
+    .prompt code b { color: var(--blue-soft); }
+    .dials { padding-top: 4px; }
+    .mini { display: flex; flex-direction: column; }
+    .mini p { font-size: 16px; }
+    .swatches { margin-top: auto; padding-top: 14px; }
+    .system-map { grid-template-rows: 1fr 1fr .83fr; }
+    .lead, .mini p, .lane-card p { text-wrap: balance; }
+    .lane-card, .mini { align-content: center; }
+    .lane-card { display: grid; }
+    .map-title > .pill { font-size: 14px; }
+    .hero:lang(zh) .lead, .hero:lang(zh) .prompt code { white-space: pre-line; }
+    .hero:lang(zh) .title { line-height: 1.16; letter-spacing: .005em; }
+    .hero:lang(zh) .map-title h2 { line-height: 1.24; letter-spacing: 0; }
+    .hero:lang(zh) .prompt code { font-size: 19px; line-height: 1.6; }
+    .hero:lang(zh) .log-line { line-height: 1.6; }
+    .hero:lang(zh) .lane-card p { font-size: 18px; }
+    .hero:lang(zh) .step div span { font-size: 15px; }
+    .hero:lang(zh) .step-list { gap: 26px; }
+    .hero:lang(zh) .log-lines { font-size: 15px; gap: 18px; }
+    body.capture { background: transparent; }
   </style>
 </head>
 <body>
+  <div class="stage">
   <main class="hero" aria-label="Dig UI Skill from prompt to product UI">
     <section class="shell">
       <article class="panel intro">
         <div class="panel-head">
           <div class="brand">
-            <span class="brand-mark"><img src="./dig-mark.png" alt=""></span>
+            <span class="brand-mark"><img src="./dig-logo.png" alt=""></span>
             <span>Dig UI Skill</span>
           </div>
           <span class="pill active">prompt-as-code</span>
         </div>
         <div class="intro-body">
           <div>
-            <div class="eyebrow">from prompt to product UI</div>
-            <h1 class="title">Agent-readable design systems.</h1>
+            <div class="eyebrow"><span data-zh="从提示词到产品界面">From prompt to product UI</span></div>
+            <h1 class="title"><span data-zh="让智能体读懂">Agent-readable</span><br><span data-zh="你的设计系统">design systems.</span></h1>
           </div>
-          <p class="lead">Give Codex, Cursor, and Claude Code the catalogs, layouts, blocks, and workflows they need to build consistent product interfaces.</p>
+          <p class="lead"><span data-zh="选好设计，复制对应的提示词，&#10;让智能体用你的内容构建界面。">Pick a preview. Copy its prompt. Build with your AI agent, using your own brand and content.</span></p>
           <div class="prompt">
+            <div class="prompt-top">
+              <div class="eyebrow" data-zh="可视化提示词">Visual Prompt</div>
+              <span class="pill active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></svg><span data-zh="复制 Prompt">Copy prompt</span></span>
+            </div>
+            <code class="mono"><b>$dig-ui</b> <span data-zh="用 mono 设计任务详情页，&#10;展示步骤时间线和实时日志。&#10;交付前执行 Preflight。">Build an agent run detail page with mono, a step timeline and live logs. Run Preflight before delivery.</span></code>
             <div class="eyebrow">Dig Read</div>
-            <code class="mono">Build a runtime console with mono catalog. Use agent-run-detail layout, runtime-log-stream block, and preflight before delivery.</code>
             <div class="dials">
-              <div class="dial"><span>INFORMATION</span><div class="track"><div class="fill" style="width: 80%"></div></div><span>8</span></div>
-              <div class="dial"><span>BRAND</span><div class="track"><div class="fill" style="width: 50%"></div></div><span>5</span></div>
-              <div class="dial"><span>INTERACTION</span><div class="track"><div class="fill" style="width: 70%"></div></div><span>7</span></div>
-              <div class="dial"><span>CRITICALITY</span><div class="track"><div class="fill" style="width: 90%"></div></div><span>9</span></div>
+              <div class="dial"><span data-zh="信息密度">INFORMATION</span><div class="track"><div class="fill" style="width: 80%"></div></div><span>8</span></div>
+              <div class="dial"><span data-zh="品牌表现">BRAND</span><div class="track"><div class="fill" style="width: 50%"></div></div><span>5</span></div>
+              <div class="dial"><span data-zh="交互动感">INTERACTION</span><div class="track"><div class="fill" style="width: 70%"></div></div><span>7</span></div>
+              <div class="dial"><span data-zh="操作关键度">CRITICALITY</span><div class="track"><div class="fill" style="width: 90%"></div></div><span>9</span></div>
             </div>
           </div>
         </div>
         <div class="stats">
-          <div class="stat"><strong>86</strong><span>catalog previews</span></div>
-          <div class="stat"><strong>20</strong><span>layout recipes</span></div>
+          <div class="stat"><strong>98</strong><span data-zh="视觉目录">Catalogs</span></div>
+          <div class="stat"><strong>196</strong><span data-zh="提示词">Prompts</span></div>
+          <div class="stat"><strong>20</strong><span data-zh="布局">Layouts</span></div>
         </div>
       </article>
 
       <article class="panel map">
         <div class="map-title">
           <div>
-            <div class="eyebrow">design system map</div>
-            <h2>One catalog system, three ways to start.</h2>
+            <div class="eyebrow"><span data-zh="设计系统">Design system map</span></div>
+            <h2><span data-zh="一套系统">One system.</span><br><span data-zh="三种起点">Three ways in.</span></h2>
           </div>
           <span class="pill">Codex / Cursor / Claude Code</span>
         </div>
@@ -637,11 +686,11 @@
           <div class="lane">
             <div class="lane-icon"><span class="node-dot">1</span></div>
             <div class="lane-card mainline">
-              <h3>Catalog</h3>
-              <p>73 curated catalog previews for product UI, from baseline systems to public product references.</p>
+              <h3><span class="count">73</span><span data-zh="个品牌目录">Brand catalogs</span></h3>
+              <p><span data-zh="借鉴成熟设计，保留自己的品牌和业务流程。">Adopt a visual language while keeping your own identity and workflows.</span></p>
               <div class="pill-row" style="margin-top: 14px;">
-                <span class="pill active">dig</span>
-                <span class="pill">mono</span>
+                <span class="pill">dig</span>
+                <span class="pill active">mono</span>
                 <span class="pill">wise</span>
                 <span class="pill">apple</span>
               </div>
@@ -652,8 +701,8 @@
             <div class="lane-icon"><span class="node-dot">2</span></div>
             <div class="branch-grid">
               <div class="mini">
-                <h4>Palette</h4>
-                <p class="mono" style="color: var(--muted); margin: 0; font-size: 12px;">color anchors -> tokens -> custom palette</p>
+                <h4><span class="count">8</span><span data-zh="套配色">Palettes</span></h4>
+                <p data-zh="只换颜色，保留布局。">Change colors. Keep your layout.</p>
                 <div class="swatches">
                   <span class="swatch" style="background: #0071e3"></span>
                   <span class="swatch" style="background: #2aa7b8"></span>
@@ -662,8 +711,8 @@
                 </div>
               </div>
               <div class="mini">
-                <h4>Style</h4>
-                <p class="mono" style="color: var(--muted); margin: 0; font-size: 12px;">visual grammar -> archetype -> light/dark tokens</p>
+                <h4><span class="count">17</span><span data-zh="套风格">Styles</span></h4>
+                <p data-zh="应用字体、材质和组件样式。">Apply type, materials and shapes.</p>
                 <div class="swatches">
                   <span class="swatch" style="background: #12151a"></span>
                   <span class="swatch" style="background: #6df0ff"></span>
@@ -677,62 +726,62 @@
           <div class="lane">
             <div class="lane-icon"><span class="node-dot">3</span></div>
             <div class="lane-card">
-              <h3>Personal Customization</h3>
-              <p>Persist local rules, custom palettes, and custom styles across your AI tools without forking the official assets.</p>
+              <h3><span data-zh="个人定制">Personal customization</span></h3>
+              <p><span data-zh="让个人规则、自定义配色和风格在不同 AI 工具之间保持同步。">Keep local rules, palettes and styles in sync across your AI tools.</span></p>
             </div>
           </div>
         </div>
 
         <div class="foundation">
-          <div class="foundation-item"><strong>Layouts</strong><span>Information architecture, slots, responsive order.</span></div>
-          <div class="foundation-item"><strong>Blocks</strong><span>Reusable primitive and product module protocols.</span></div>
-          <div class="foundation-item"><strong>Workflows</strong><span>Review, redesign, execution, image-reference.</span></div>
+          <div class="foundation-item"><strong data-zh="布局">Layouts</strong><span data-zh="页面结构与阅读顺序">Page structure and reading order</span></div>
+          <div class="foundation-item"><strong data-zh="组件">Blocks</strong><span data-zh="复用控件与交互行为">Reusable controls and behaviors</span></div>
+          <div class="foundation-item"><strong data-zh="工作流">Workflows</strong><span data-zh="审查、改造与交付">Review, redesign and delivery</span></div>
         </div>
       </article>
 
       <article class="panel preview">
         <div class="panel-head">
-          <span class="eyebrow">generated surface</span>
+          <span class="eyebrow"><span data-zh="生成界面示例">Generated interface</span></span>
           <div class="pill-row">
-            <span class="pill active">dark</span>
-            <span class="pill">light</span>
+            <span class="pill active"><span data-zh="深色">dark</span></span>
+            <span class="pill"><span data-zh="浅色">light</span></span>
           </div>
         </div>
         <div class="preview-body">
           <div class="run-header">
             <div>
-              <h2>Agent run detail</h2>
-              <p>catalog: mono · layout: agent-run-detail · block: runtime-log-stream</p>
+              <h2><span data-zh="任务运行详情">Agent run detail</span></h2>
+              <p>mono · agent-run-detail</p>
             </div>
-            <span class="status">Running</span>
+            <span class="status"><span data-zh="运行中">Running</span></span>
           </div>
 
           <div class="metrics">
-            <div class="metric"><span>SUCCESS RATE</span><strong>98.2%</strong></div>
-            <div class="metric"><span>LATENCY</span><strong>1.4s</strong></div>
-            <div class="metric"><span>STEPS</span><strong>12/14</strong></div>
+            <div class="metric"><span><span data-zh="成功率">SUCCESS RATE</span></span><strong>98.2%</strong></div>
+            <div class="metric"><span><span data-zh="延迟">LATENCY</span></span><strong>1.4s</strong></div>
+            <div class="metric"><span><span data-zh="步骤">STEPS</span></span><strong>12/14</strong></div>
           </div>
 
           <div class="workspace">
             <section class="steps">
-              <div class="section-head"><span>STEP TIMELINE</span><span>preflight: on</span></div>
+              <div class="section-head"><span><span data-zh="步骤时间线">STEP TIMELINE</span></span><span><span data-zh="已启用预检">preflight: on</span></span></div>
               <div class="step-list">
-                <div class="step"><span class="check">✓</span><div><strong>Read task context</strong><span>Selected layout, catalog, and blocks.</span></div></div>
-                <div class="step"><span class="check">✓</span><div><strong>Apply catalog tokens</strong><span>Dark and light profiles stay semantic.</span></div></div>
-                <div class="step"><span class="check">3</span><div><strong>Render product surface</strong><span>Runtime states and controls remain aligned.</span></div></div>
-                <div class="step"><span class="check">4</span><div><strong>Run anti-tells</strong><span>Remove drift before delivery.</span></div></div>
+                <div class="step"><span class="check">✓</span><div><strong data-zh="读取任务">Read the brief</strong><span data-zh="选择布局和组件。">Choose the layout and blocks.</span></div></div>
+                <div class="step"><span class="check">✓</span><div><strong data-zh="应用设计变量">Apply tokens</strong><span data-zh="映射颜色和文字角色。">Map color and type roles.</span></div></div>
+                <div class="step"><span class="check">3</span><div><strong data-zh="渲染界面">Render the UI</strong><span data-zh="展示运行进度和日志。">Show progress and logs.</span></div></div>
+                <div class="step"><span class="check">4</span><div><strong data-zh="交付前检查">Run Preflight</strong><span data-zh="核对状态和布局。">Check states and layout.</span></div></div>
               </div>
             </section>
 
             <section class="logs">
-              <div class="section-head"><span>RUNTIME LOG</span><span>live</span></div>
+              <div class="section-head"><span><span data-zh="运行日志">RUNTIME LOG</span></span><span><span data-zh="实时">live</span></span></div>
               <div class="log-lines">
-                <div class="log-line"><span class="time">00:01</span><span><span class="accent">dig-read</span> selected agent-run-detail + mono</span></div>
-                <div class="log-line"><span class="time">00:03</span><span>loaded catalog tokens and block contracts</span></div>
-                <div class="log-line"><span class="time">00:08</span><span>mapped layout slots to stable regions</span></div>
-                <div class="log-line"><span class="time">00:12</span><span><span class="success">ok</span> dark/light token coverage complete</span></div>
-                <div class="log-line"><span class="time">00:15</span><span>preflight queued for final review</span></div>
-                <div class="log-line"><span class="time">00:19</span><span>ready for Codex, Cursor, Claude Code</span></div>
+                <div class="log-line"><span class="time">00:01</span><span class="accent" data-zh="完成 Dig Read">Dig Read complete</span></div>
+                <div class="log-line"><span class="time">00:03</span><span class="" data-zh="选用 mono 目录">Selected mono</span></div>
+                <div class="log-line"><span class="time">00:08</span><span class="" data-zh="载入布局和组件">Loaded layout and blocks</span></div>
+                <div class="log-line"><span class="time">00:12</span><span class="success" data-zh="已应用设计变量">Tokens applied</span></div>
+                <div class="log-line"><span class="time">00:15</span><span class="" data-zh="正在渲染时间线">Rendering timeline</span></div>
+                <div class="log-line"><span class="time">00:19</span><span class="" data-zh="正在接收日志">Streaming logs</span></div>
               </div>
             </section>
           </div>
@@ -741,8 +790,24 @@
     </section>
 
     <div class="footer-strip">
-      <span>catalog · palette · style · personal rules · layouts · blocks · workflows</span>
+      <span><span data-zh="品牌 · 配色 · 风格 · 提示词 · 个人规则 · 布局 · 组件 · 工作流">brand · palette · style · prompts · local rules · layouts · blocks · workflows</span></span>
     </div>
   </main>
+  </div>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const lang = params.get('lang') || (navigator.language.startsWith('zh') ? 'zh' : 'en');
+    if (params.has('capture')) document.body.classList.add('capture');
+    if (lang === 'zh') {
+      document.documentElement.lang = 'zh-CN';
+      document.querySelectorAll('[data-zh]').forEach(el => el.textContent = el.dataset.zh);
+    }
+    const hero = document.querySelector('.hero');
+    function fitHero() {
+      hero.style.transform = 'scale(' + hero.parentElement.clientWidth / 1800 + ')';
+    }
+    fitHero();
+    window.addEventListener('resize', fitHero);
+  </script>
 </body>
 </html>

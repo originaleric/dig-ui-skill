@@ -336,7 +336,7 @@ for (const filePath of files) {
   // Effect Lab has its own schema/runtime/browser validation, and is not a catalog.
   if (rel.replaceAll(path.sep, '/').endsWith('renders/effects/index.html')) continue;
   // These previews resolve their palette tokens from the checked library, not a page-level :root block.
-  if (rel.replaceAll(path.sep, '/').endsWith('renders/palettes/compose.html') && /<body\s+data-palette-preview\b/.test(content)) continue;
+  if (path.basename(path.dirname(filePath)) === "palettes" && /<body\s+data-palette-preview\b/.test(content)) continue;
   const { tokens, raw, unexpected } = parseRoot(content);
 
   if (!raw) {

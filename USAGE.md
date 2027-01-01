@@ -36,18 +36,92 @@ references/preflight.md before delivery.
 
 ## Local previews
 
-HTML links on GitHub open the source. To try the interactive previews, start a local server from the repository root and open one of the URLs below.
+Open `renders/index.html` in your browser to browse designs, try colors, and copy prompts. GitHub and Grip show HTML source. Use the local file for the interactive preview.
+
+### Installed with npm
+
+In your file manager, open the skill folder for your tool, then open `renders/index.html` inside it. You don’t need a separate checkout.
+
+**Codex**　`~/.codex/skills/dig-ui`<br>
+**Cursor**　`~/.cursor/skills/dig-ui`<br>
+**Claude Code**　`~/.claude/skills/dig-ui`
+
+`~` is your home directory. If a preview or prompt is missing, check the [installation and update guide](./INSTALL.md#installation). For unreleased features, use the repository preview.
+
+### Downloaded the repository
+
+Open `renders/index.html` in the repository. Keep `assets/` and `renders/` together so images and controls load.
+
+### Choose and copy a prompt
+
+Search by name in the preview hub, open a card, expand one option, and select **Copy prompt**.
+
+- **Keep your layout.** Choose **Use this brand style**, **Use this style**, or **Use this palette**. The palette option changes colors only.
+- **Build a new page from the example.** Choose **Use this design** to draw on the layout and composition.
+
+Paste the prompt into your project chat with Dig UI enabled and add your brief. If you changed colors, [attach your export](./README.md#lab-exports) too.
+
+<a id="preview-composer" name="preview-composer"></a>
+
+### Try colors in Palette Composer
+
+Choose **Catalog + Palette** in the hub or open `renders/palettes/compose.html`. Pick a built-in dual-theme palette to see its prompts, or use **Custom colors** to start from scratch. [System Blue](#try-palette01) has a separate editor.
+
+<a id="preview-extras" name="preview-extras"></a>
+
+### Effect Lab and Earth Atlas demos
+
+For motion and refraction demos, run this command in your installed skill folder or the repository root. Keep the terminal open and paste the address you need into your browser. Press Ctrl+C to stop the server.
 
 ```bash
 python3 -m http.server 8000 --bind 127.0.0.1 --directory .
 ```
 
-```text
-http://127.0.0.1:8000/renders/
-http://127.0.0.1:8000/renders/palettes/compose.html
-http://127.0.0.1:8000/renders/effects/
-http://127.0.0.1:8000/assets/demos/liquid-glass/
-```
+- Preview hub — `http://127.0.0.1:8000/renders/`
+- Palette Composer — `http://127.0.0.1:8000/renders/palettes/compose.html`
+- Effect Lab — `http://127.0.0.1:8000/renders/effects/`
+- Earth Atlas — `http://127.0.0.1:8000/assets/demos/liquid-glass/`
+
+In Earth Atlas, select a photo and toggle **Toolbar refraction**. To copy a Liquid Glass prompt, search for **Liquid Glass** in the preview hub.
+
+### Style guide
+
+Search for a style by name in [local previews](#preview) to copy a prompt or try colors in Style Lab.
+
+| Preview | What to try |
+| :--- | :--- |
+| <a id="try-paper-infographic" name="try-paper-infographic"></a>**Paper Infographic** | Explain a sign-up flow with graph paper and annotations. |
+| <a id="try-liquid-glass" name="try-liquid-glass"></a>**Liquid Glass** | Float a translucent toolbar over a photo. |
+| <a id="try-monochrome" name="try-monochrome"></a>**Monochrome** | Use grayscale and type weight to organize a dashboard. |
+| <a id="try-cozy-arcade" name="try-cozy-arcade"></a>**Cozy Arcade** | Show daily progress with characters and rewards. |
+| <a id="try-brick-builder" name="try-brick-builder"></a>**Brick Builder** | Turn a learning path into building blocks. |
+| <a id="try-hologram-moire" name="try-hologram-moire"></a>**Hologram Moiré** | Add soft holographic patterns to a creative workspace. |
+| <a id="try-research-lab" name="try-research-lab"></a>**Research Lab** | Compare experiment settings and results side by side. |
+| <a id="try-archive-dotmatrix" name="try-archive-dotmatrix"></a>**Archive Dotmatrix** | Organize personal notes with an index and annotations. |
+| <a id="try-quant-signal-console" name="try-quant-signal-console"></a>**Quant Signal Console** | Track live signals with compact charts. |
+| <a id="try-business-editorial" name="try-business-editorial"></a>**Business Editorial** | Lay out a market analysis like a magazine feature. |
+| <a id="try-torn-editorial-collage" name="try-torn-editorial-collage"></a>**Torn Editorial Collage** | Create an event poster with torn-paper textures. |
+| <a id="try-midcentury-noir" name="try-midcentury-noir"></a>**Midcentury Noir** | Use light and shadow to tell a product story. |
+| <a id="try-concept-minimal" name="try-concept-minimal"></a>**Concept Minimal** | Frame one product benefit with a single image and open space. |
+| <a id="try-semantic-translation" name="try-semantic-translation"></a>**Semantic Translation** | Explain an abstract idea through an interactive scene. |
+| <a id="try-cyberpunk-neon" name="try-cyberpunk-neon"></a>**Cyberpunk Neon** | Light a product launch page with neon accents. |
+| <a id="try-strategy-report" name="try-strategy-report"></a>**Strategy Report** | Bring goals, progress, and decisions into one report. |
+| <a id="try-cel-sci-fi" name="try-cel-sci-fi"></a>**Cel Sci-Fi** | Introduce a developer tool with retro sci-fi illustrations. |
+
+### Palette guide
+
+Search by name in [local previews](#preview). The seven palettes after System Blue also work with a brand or style in [Palette Composer](#preview-composer).
+
+| Preview | What to try |
+| :--- | :--- |
+| <a id="try-palette01" name="try-palette01"></a>**System Blue** | Highlight primary actions in blue on a light dashboard. |
+| <a id="try-palette02" name="try-palette02"></a>**Electric Glacier** | Set orange highlights against deep blue and icy cyan. |
+| <a id="try-palette03" name="try-palette03"></a>**Midnight Neon** | Frame a device in cobalt and magenta against deep indigo. |
+| <a id="try-palette04" name="try-palette04"></a>**Charcoal & Fireworks** | Trace movement in orange against charcoal. |
+| <a id="try-palette05" name="try-palette05"></a>**Sage & Lemon** | Pair linen white and sage gray with lemon accents. |
+| <a id="try-palette06" name="try-palette06"></a>**Periwinkle Motion** | Suggest speed with periwinkle and bright orange. |
+| <a id="try-palette07" name="try-palette07"></a>**Sky & Coral** | Set a coral subject against sky blue and cloud white. |
+| <a id="try-palette08" name="try-palette08"></a>**Charcoal Ember** | Bring out product details with orange rim light and teal shadows. |
 
 <a id="marketing-landing-page" name="marketing-landing-page"></a>
 
@@ -118,7 +192,7 @@ Style catalogs define materials, surfaces, component character, a render archety
 
 Choose **Cozy Arcade** for character-led tasks, rewards, and playful mobile flows. Choose its child **Paper Infographic** for diagrams, tutorials, and short explanations. The child retains warm outlines, pill controls, and short offset shadows, with a paper grid and annotations for explaining information. It fits a game's rulebook or onboarding guide as well as a product walkthrough. [Cozy Arcade catalog](./references/catalogs/styles/cozy-arcade.md) · [Paper Infographic catalog](./references/catalogs/styles/paper-infographic.md)
 
-Ask for “paper infographic,” `paper-infographic`, or “纸面图解” to select the child directly. Either style can be used, previewed, tuned, and exported on its own. Style Lab lets you adjust six core color roles separately in Light and Dark. An export is a complete snapshot of the chosen style with both themes in one `customstyle` asset. [Cozy Arcade Style Lab](./renders/styles/cozy-arcade.html) · [Paper Infographic Style Lab](./renders/styles/paper-infographic.html)
+Ask for “paper infographic,” `paper-infographic`, or “纸面图解” to select the child directly. Either style can be used, previewed, tuned, and exported on its own. Style Lab lets you adjust six core color roles separately in Light and Dark. An export is a complete snapshot of the chosen style with both themes in one `customstyle` asset. [Cozy Arcade example](#try-cozy-arcade) · [Paper Infographic example](#try-paper-infographic)
 
 Ask for “Liquid Glass” or “液态玻璃” to select [Liquid Glass](references/catalogs/styles/liquid-glass.md) for glass bottom navigation and floating toolbars over solid reading surfaces.
 
@@ -143,7 +217,7 @@ They are synced into an installed skill's `references/local/` directory, not wri
 
 ## Combine A Catalog And A Palette
 
-Open the [Palette Composer](./renders/palettes/compose.html) and select a base Catalog. Choose **Catalog colors** to see its original theme, or **Custom colors** to start from a draft derived from Dig’s light and dark themes. Use **Edit palette** and **Apply to preview** to check contrast. Switch Catalogs to compare the same colors with different typography and components.
+Open the [Palette Composer](#preview-composer) and select a base Catalog. Choose **Catalog colors** to see its original theme, or **Custom colors** to start from a draft derived from Dig’s light and dark themes. Use **Edit palette** and **Apply to preview** to check contrast. Switch Catalogs to compare the same colors with different typography and components.
 
 Download CSS and Palette JSON. Load the CSS after the Catalog styles and set `data-dig-palette` on the target region to the JSON’s `export_id`. The closest `data-dig-theme="light"` or `data-dig-theme="dark"` selects the theme. **Import Palette JSON** saves a dual-theme file in the browser’s personal library.
 

@@ -55,8 +55,9 @@ export async function resources(){
   const result={};for(const name of names)result[name]=await fs.readFile(path.join(packageRoot,name),'utf8');
   const font=await fs.readFile(path.join(packageRoot,'assets/fonts/bootstrap-icons.woff2'));
   const pickerCss=await fs.readFile(path.join(packageRoot,'assets/color-picker.css'),'utf8');
+  const controlsCss=await fs.readFile(path.join(packageRoot,'assets/effects/lab.bundle.css'),'utf8');
   const labCss=result['assets/effects/lab.css'].replace("url('../fonts/bootstrap-icons.woff2')",`url('data:font/woff2;base64,${font.toString('base64')}')`);
-  result['assets/effects/lab.css']=`${labCss}\n${pickerCss}`;
+  result['assets/effects/lab.css']=`${labCss}\n${pickerCss}\n${controlsCss}`;
   return result;
 }
 function sectionTokens(markdown,title){const escaped=title.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),match=markdown.match(new RegExp('## '+escaped+'\\s*\\n[\\s\\S]*?```css\\s*([\\s\\S]*?)```'));return cssTokens(match?.[1] || '');}

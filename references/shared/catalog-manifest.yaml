@@ -77,6 +77,12 @@ token_contracts:
       - --dig-accent-strong
       - --dig-accent-2-strong
       - --dig-border-strong
+    composition:
+      schema: dig.palette.export.v1
+      themes: [light, dark]
+      token_roles_source: assets/palette-composition.js
+      scope_attribute: data-dig-palette
+      mode_attribute: data-dig-theme
   style_v1:
     extends: brand_v1
     required_token_roles:

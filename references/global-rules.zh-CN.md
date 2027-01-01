@@ -40,14 +40,19 @@
 - Global rules 只规定主题机制，不提供跨 catalog 的颜色值；`dark` / `light` token 必须从当前选用 catalog 的品牌色、背景、surface 与文字关系派生。
 - 不得把 `dig` catalog 的 `Dark Dig` 纯黑背景（`#000000` / `#080a0d`）或 `Light Dig` 画布（`#f7f7f7`）作为其他 catalog 的默认背景或兜底值；只有当前 catalog 明确选择 `dig` 时才能使用这组值。
 - light 模式至少覆盖：`--dig-bg`、`--dig-bg-soft`、`--dig-surface`、`--dig-surface-strong`、`--dig-surface-elevated`、`--dig-text`、`--dig-text-muted`、`--dig-text-soft`、`--dig-border`、`--dig-grid-line`、`--dig-control-bg`、`--dig-control-bg-hover`。
-- 模式切换使用 `dark` / `light` segmented pill；active 项使用 `--dig-accent`，inactive 项只使用 muted text 与透明背景。
+- 产品主题切换使用分段药丸，选中项使用 `--dig-accent`。预览工具栏的主题选择独立于样张配色，选中项使用中性近白底和深色文字或图标，未选中项使用弱化文字与透明背景。
 - 独立选中层与选中按钮的可见边界和圆角对齐。两者共用尺寸和圆角值，或根据按钮的实际几何尺寸确定选中层。验证浅色和深色切换完成后，选中层均完整覆盖对应边缘。
-- 控制条不得抢主 CTA 的视觉层级；尺寸应小于主按钮。
+- 主题切换与主按钮保持等高，使用较小的文字或图标，让主操作更突出。
 
 ## 按钮与表单控件
 
 - 主按钮、次按钮、表单 input、select trigger、select option 默认使用药丸形态：`border-radius: var(--dig-radius-pill)`。
-- 按钮最小触控高度 `44px`；hover / focus 不改变高度、padding 或圆角。
+- 桌面鼠标操作时，普通、主要、工具栏、主题和语言按钮默认高 `36px`。手机和触屏保留至少 `44px` 的点击高度。悬停和聚焦时保持尺寸、内边距与圆角不变。
+- 文字按钮水平内边距 `12–14px`。普通按钮字号 `14px`、字重 `500`，主按钮字号 `14px`、字重 `600`。工具栏和主题按钮字号 `13px`，语言切换字号 `12px`。工具栏内的主操作保留字重 `600`。
+- 非交互标签和徽章高 `24px`、字号 `12px`。单行输入框、Select 和 combobox 触发器独立保持 `44px` 高、`14px` 字号，长文本允许换行增高。
+- 普通药丸默认描边使用当前配色的 `--dig-border`，悬停和选中时可使用 `--dig-border-strong`。保留实心主操作、键盘焦点和错误状态的语义色。
+- 文本输入框、textarea、Select 和 combobox 触发器聚焦时，默认推荐单层边框，只将原有边框颜色改为 `--dig-focus`，缺少该颜色时使用 `--dig-accent`。偏好双层边框或额外焦点环的用户可在 `references/global-rules.local.md` 中覆盖此默认设置。鼠标和键盘聚焦时，焦点应清晰可辨，控件尺寸和布局保持稳定。按钮、链接、单选框和复选框保留可见的键盘焦点。
+- 同排按钮与输入框或下拉框按控件本身的垂直中心线对齐，排除上方标签和下方说明。换行后逐行对齐。桌面 36px 按钮在 44px 控件行内上下各留 4px，触屏等高时无需额外偏移。
 - 表单、select、控制条背景使用 `--dig-control-bg` / `--dig-control-bg-hover`，不使用固定 rgba 暗色值。
 
 ## Layout / Components Consistency（一致性）
@@ -136,7 +141,7 @@ rules:
   - id: theme-mode
     summary: dark/light 双模式；只换 token/theme values，不写死颜色
   - id: pill-buttons
-    summary: 主/次按钮与表单控件默认 pill 圆角，min-height 44px
+    summary: 桌面药丸按钮 36px，手机及触屏至少 44px，单行输入与 Select 44px，标签 24px
     validate:
       buttonPillRadius: true
   - id: consistency

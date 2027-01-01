@@ -3,6 +3,7 @@ import { mountEffect,readThemeTokens } from './runtime.mjs';
 import { readEffectArchive,unzipFiles } from './archive.mjs';
 import { exportEffect } from './export.mjs';
 import Color from './color.mjs';
+import '../render-controls.css';
 
 const data=JSON.parse(document.getElementById('effect-data').textContent);
 const dictionary={
@@ -159,8 +160,9 @@ function mountDropdown(select){
 }
 function shell(){
  document.documentElement.lang=lang;
- const languageSwitch = `<div id="language" class="language-group" role="group" aria-label="${t('language')}">
+ const languageSwitch = `<div id="language" class="language-group render-language" role="group" aria-label="${t('language')}">
   <button type="button" data-lang="zh-CN" lang="zh-CN" aria-label="简体中文" aria-pressed="${lang==='zh-CN'}">中</button>
+  <span aria-hidden="true">/</span>
   <button type="button" data-lang="en" lang="en" aria-label="English" aria-pressed="${lang==='en'}">EN</button>
  </div>`;
  $('effect-lab').innerHTML=`<header><div><h1 data-i18n="title">${t('title')}</h1><p data-i18n="description">${t('description')}</p></div><div class="tools">${languageSwitch}<div class="theme-group" data-mode="${mode}"><span class="theme-indicator" aria-hidden="true"></span>${button('light','light','class="theme-button"')}${button('dark','dark','class="theme-button"')}</div></div></header><div class="workspace"><section class="controls" aria-label="${t('parameters')}"><div class="field wide"><span data-i18n="recipe">${t('recipe')}</span><select id="recipe" class="dig-select">${optionsHTML(data.effects,currentId)}</select></div><div class="field wide"><span data-i18n="catalog">${t('catalog')}</span><select id="catalog" class="dig-select">${optionsHTML(data.themes,themeId)}</select></div><div class="field"><span data-i18n="mount">${t('mount')}</span><select id="mount" class="dig-select">${['background','hero-background','illustration','local-container'].map(k=>`<option value="${k}" data-i18n="${k}">${t(k)}</option>`).join('')}</select></div><div class="field"><span data-i18n="width">${t('width')}</span><select id="width" class="dig-select">${['wide','medium','narrow'].map(k=>`<option value="${k}" data-i18n="${k}">${t(k)}</option>`).join('')}</select></div><div id="parameters" class="wide"></div><label class="field import-field wide"><span data-i18n="import">${t('import')}</span><input id="import" type="file" accept=".json,.zip"></label><label class="field import-field wide"><span data-i18n="themeImport">${t('themeImport')}</span><input id="theme-import" type="file" accept=".json,.zip,.md"></label></section><section class="preview-section"><div class="tools">${button('pause','pause')}${button('static','static','aria-pressed="false"')}${button('undo','undo')}${button('redo','redo')}${button('reset','reset')}${button('export','export','class="primary"')}</div><div class="preview-frame"><div id="preview" class="preview"><div class="content"><h2 data-i18n="sampleTitle">${t('sampleTitle')}</h2><p data-i18n="sampleText">${t('sampleText')}</p><form class="sample-form" id="sample-form"><label><span data-i18n="sampleLabel">${t('sampleLabel')}</span><input placeholder="${t('samplePlaceholder')}" required></label><button class="primary" data-i18n="sampleAction">${t('sampleAction')}</button></form></div></div></div><div id="runtime-status" class="status" role="status"></div><div id="message" class="status" role="status"></div><details open><summary data-i18n="diff">${t('diff')}</summary><pre id="diff"></pre></details></section></div>`;

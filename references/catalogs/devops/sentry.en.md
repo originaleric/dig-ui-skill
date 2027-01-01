@@ -337,19 +337,15 @@ components:
 --dig-tracking-wide: 0.08em;
 ```
 
-## 行业纵览 (Overview)
+## Overview
 
-MongoDB 具有强烈的双模式视觉标识 — 深色深青色英雄带与明显无误的明亮 MongoDB 绿色 ({colors.brand-green}) CTA 药丸搭配鲜明的白色文档和定价表面。主页打开时显示“一个数据平台。无限的人工智能潜力”。标题是深海军英雄，绿色药丸坐在视觉中心作为主要 CTA。在页面下方，嵌入的代码模型卡（终端美学）位于黑色英雄带上，分解为下面的白色功能卡。定价页面呈现 3 层比较（免费/灵活/专用），其中特色层以柔和的薄荷色背景和亮绿色边框突出显示。 MongoDB 大学页面显示了一个课程目录网格，其中每个图块都带有一个彩色类别标签（橙色、紫色、绿色、青色）——这些是 MongoDB 的类别编码强调色，也是品牌绿色之外唯一出现饱和颜色的地方。
+Sentry pairs a deep violet canvas with large headlines and sticker-like illustrations on feature pages. Pricing and comparison views use light surfaces with an inverted dark card to highlight the recommended option.
 
-该系统使用欧几里得圆A作为其显示面。脸部是现代几何形状——自信但不过分俏皮——并且与数据库产品的开发工具美学和学习表面的教育定位自然搭配。卡片使用“{rounded.lg}”（12px）角；按钮普遍使用“{rounded.full}”药丸。品牌青色调色板 ({colors.brand-teal-deep}) 锚定英雄带、页脚、代码模型和深色 CTA 横幅。
+- Pair a bold, compact display face with Rubik for interface text and Monaco for code.
+- Reserve lime for highlights behind headline keywords and for the wave divider above the footer. Use near-black violet for primary buttons.
+- Let illustrations overlap section edges while leaving clear space for copy, code and actions.
 
-**主要特征：**
-- 深海军蓝/青色英雄乐队 ({colors.brand-teal-deep}) 搭配明亮的 MongoDB 绿色 ({colors.brand-green}) CTA 药丸
-- 纯白色定价/文档表面，带有课程瓷砖的彩色类别标签（紫色、橙色、绿色、青色）
-- 欧几里得圆 A 横跨每个 UI 表面
-- 药丸形按钮 ({rounded.full}) 和 12px 圆形卡片
-- 3 级定价比较（免费/灵活/专用）以及特色薄荷亮点级别
-- 带有终端审美深色画布的代码样机卡## 颜色系统 (Colors)
+## 颜色系统 (Colors)
 
 > **源页面：**主页（`/欢迎/`）、产品/错误监控、联系人/企业、定价。### 品牌与主色
 - **午夜紫罗兰** (`{colors.primary}` — `#150f23`)：系统的主要动作颜色和最深的表面色调。用于浅色表面、代码块背景和最强暗卡上的填充主按钮。
